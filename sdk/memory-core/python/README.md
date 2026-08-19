@@ -1,11 +1,11 @@
 # tencentdb-agent-memory-sdk-python
 
-Python SDK for the **TencentDB Agent Memory v2 API**.
+Python SDK for the **Agent Memory v2 API**.
 
 Provides synchronous (`MemoryClient`) and asynchronous (`AsyncMemoryClient`) clients.
 
 > **Distribution name**: `tencentdb-agent-memory-sdk-python` (PyPI / `pip install`)
-> **Import path**: `tencentdb_agent_memory` (Python module)
+> **Import path**: `agent_memory` (Python module)
 
 ## Install
 
@@ -14,13 +14,13 @@ Provides synchronous (`MemoryClient`) and asynchronous (`AsyncMemoryClient`) cli
 pip install tencentdb-agent-memory-sdk-python
 
 # From local .whl
-pip install ./tencentdb_agent_memory_sdk_python-0.1.0-py3-none-any.whl
+pip install ./agent_memory_sdk_python-0.1.0-py3-none-any.whl
 ```
 
 ## Quick Start
 
 ```python
-from tencentdb_agent_memory import MemoryClient
+from agent_memory import MemoryClient
 
 client = MemoryClient(
     endpoint="http://127.0.0.1:8420",
@@ -88,7 +88,7 @@ raw = client.read_file("scene_blocks/工作.md")
 
 ```python
 import asyncio
-from tencentdb_agent_memory import AsyncMemoryClient
+from agent_memory import AsyncMemoryClient
 
 async def main():
     async with AsyncMemoryClient(
@@ -126,11 +126,11 @@ asyncio.run(main())
 
 ### v3 batch delete and clear
 
-`tencentdb_agent_memory.v3.MemoryClient` (strict-isolation data plane) supports
+`agent_memory.v3.MemoryClient` (strict-isolation data plane) supports
 batch deletes and asset-level clearing:
 
 ```python
-from tencentdb_agent_memory.v3 import MemoryClient
+from agent_memory.v3 import MemoryClient
 
 client = MemoryClient(
     endpoint="http://127.0.0.1:8420", api_key="...", service_id="default",
@@ -171,7 +171,7 @@ Async variants exist on `AsyncMemoryClient` with identical signatures.
 ## Custom Prompt and generation provenance
 
 ```python
-from tencentdb_agent_memory.v3 import MemoryGenerationLogClient, MemoryPromptClient
+from agent_memory.v3 import MemoryGenerationLogClient, MemoryPromptClient
 
 prompts = MemoryPromptClient(endpoint, api_key, service_id, team_id="team-1", agent_id="agent-1")
 created = prompts.create(name="decisions", layer="l1", prompt="Focus on decisions.")
@@ -215,7 +215,7 @@ Covers all **54 public `/v3/meta/*` routes** (aligned with Panel Control `META_A
 ```python
 import os
 
-from tencentdb_agent_memory.v3 import MetadataClient
+from agent_memory.v3 import MetadataClient
 
 auth = os.environ["KERNEL_AUTH_TOKEN"]
 meta = MetadataClient(
@@ -263,7 +263,7 @@ meta.delete_knowledge(["wiki-docs", "cg-repo-1"], team_id="team-1")
 All non-zero `code` responses raise `TDAMError`:
 
 ```python
-from tencentdb_agent_memory import TDAMError
+from agent_memory import TDAMError
 
 try:
     client.read_core()
@@ -276,7 +276,7 @@ except TDAMError as e:
 ```bash
 # Build wheel
 python -m build
-# → dist/tencentdb_agent_memory_sdk_python-0.1.0-py3-none-any.whl
+# → dist/agent_memory_sdk_python-0.1.0-py3-none-any.whl
 
 # Or just wheel
 pip wheel . --no-deps -w dist/

@@ -58,12 +58,13 @@ function normalizeTimeInput(v: unknown): string | undefined {
 }
 
 /**
- * 判断「筛选范围过大，VDB 无法支撑本次分页查询」。
+ * 判断「筛选范围过大，后端无法支撑本次分页查询」。
  * 依据：内核统计说这个范围内有数据（total > 0）、且请求的 offset 仍落在总量内，
- * 但本页却一条都没返回。TCVDB 的分页查询（queryL0Paginated / queryL1Paginated）
- * 在超出可支撑窗口时会捕获异常并静默返回空集（见 MemoryCore/src/core/store/tcvdb.ts），
- * 所以这一组合不可能是"真的没有数据"，只能是查询被 VDB 拒绝。
- * 命中后由前端提示用户缩短筛选的时间范围，而不是错误地展示"暂无数据"。
+ * 但本页却一条都没返回 —— 这一组合不可能是"真的没有数据"，只能是分页查询在
+ * 后端被拒绝或静默截断。命中后由前端提示用户缩短筛选的时间范围，而不是错误地
+ * 展示"暂无数据"。
+ *
+ * 注：本地 SQLite 后端不会出现这种情况；保留为防御性检查。
  */
 function isRangeTooLarge(
   total: number,
@@ -1135,9 +1136,8 @@ export function registerChatMemoryRoutes(api: Hono, deps: PanelDeps): void {
           messages?: Array<Record<string, unknown>>;
           total?: number;
         } | null) ?? { messages: [] };
-        // 范围过大探测：total > 0 且 offset 仍在总量内，但本页返回为空 —— TCVDB 分页查询在超出
-        // 可支撑窗口时会静默返回空集（见 MemoryCore tcvdb.ts），该组合不可能是"真的没有数据"，
-        // 只能是查询被 VDB 拒绝，提示用户缩短筛选的时间范围。
+        // 范围过大探测：total > 0 且 offset 仍在总量内，但本页返回为空 —— 该组合
+        // 不可能是"真的没有数据"，只能是分页查询在后端被拒绝，提示用户缩短时间范围。
         if (
           isRangeTooLarge(data.total ?? 0, (data.messages ?? []).length, offset)
         ) {

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in **TencentDB Agent Memory**! This document covers
+Thanks for your interest in **Agent Memory**! This document covers
 the shared contribution flow for every open-source module in this repo
 (`MemoryCore` / `MemoryPanel` / `MemoryKnowledge` / `MemoryProxy` + SDK). For
 module-specific dev instructions, see that module's own `CONTRIBUTING.md`
@@ -48,7 +48,7 @@ module locally.
 
 ```bash
 git clone https://github.com/Tencent/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+cd Agent-Memory/deploy/global-images
 cp .env.example .env && $EDITOR .env
 ./start-all.sh
 ```

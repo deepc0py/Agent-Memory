@@ -1,4 +1,4 @@
-# TencentDB Agent Memory 安装指南（简体中文）
+# Agent Memory 安装指南（简体中文）
 
 ← 返回 [README_CN.md](./README_CN.md) · English: [INSTALL.md](./INSTALL.md)
 
@@ -17,7 +17,7 @@
 ```bash
 # 1) 拿脚本
 git clone https://github.com/TencentCloud/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+cd Agent-Memory/deploy/global-images
 
 # 2) 准备 .env（把 LLM 相关字段填成真值）
 cp .env.example .env

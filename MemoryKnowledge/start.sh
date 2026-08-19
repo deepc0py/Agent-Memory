@@ -73,7 +73,7 @@ fi
 # ── Step 5: 启动服务 ──
 echo "[5/5] 启动 Knowledge 服务..."
 echo "  端口: ${PORT:-8421}"
-echo "  数据目录: ${KNOWLEDGE_DATA_DIR:-~/.memory-tencentdb/knowledge}"
+echo "  数据目录: ${KNOWLEDGE_DATA_DIR:-~/.agent-memory/knowledge}"
 echo "========================================"
 echo ""
 

@@ -17,7 +17,7 @@
 >>> from tencentdb_agent_memory.v3 import MemoryClient
 >>> # 典型用法：team+agent+user 在构造时定下来，session 跟着具体会话变
 >>> client = MemoryClient(
-...     endpoint="https://memory.tencentyun.com",
+...     endpoint="https://memory.example.com",
 ...     api_key="sk-...",
 ...     service_id="mem-...",
 ...     team_id="t1", agent_id="a1", user_id="u1",

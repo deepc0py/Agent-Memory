@@ -1,13 +1,13 @@
 
 <div align="center">
 
-<img src="./assets/images/logo.png" alt="TencentDB Agent Memory" width="880" />
+<img src="./assets/images/logo.png" alt="Agent Memory" width="880" />
 
 ### 让 Agent 沉淀经验，让人专注创造。
 
 <a href="https://trendshift.io/repositories/29310?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-29310" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/29310" alt="TencentCloud%2FTencentDB-Agent-Memory | Trendshift" width="250" height="55"/></a>
 
-[![npm](https://img.shields.io/npm/v/@tencentdb-agent-memory/memory-tencentdb?color=blue)](https://www.npmjs.com/package/@tencentdb-agent-memory/memory-tencentdb)
+[![npm](https://img.shields.io/npm/v/@agent-memory/memory-core?color=blue)](https://www.npmjs.com/package/@agent-memory/memory-core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E=22.16-brightgreen)](https://nodejs.org/)
 [![OpenClaw](https://img.shields.io/badge/OpenClaw-%3E=2026.3.13-orange)](https://github.com/openclaw/openclaw)
@@ -17,6 +17,9 @@
 [安装](#安装) · [支持的 Agent](#所有-agent-共享同一个-memory-server) · [项目简介](#tencentdb-agent-memory-是什么) · [团队玩法](#一种玩法给一个人的公司组一支会成长的-agent-队伍) · [技术实现](#技术实现) · [Benchmark](#benchmark) · [Roadmap](#roadmap)
 
 [English](./README.md) · [**简体中文**](./README_CN.md)
+
+> **本仓库是一个 fork。** 上游为 [Tencent/TencentDB-Agent-Memory](https://github.com/Tencent/TencentDB-Agent-Memory)（MIT，Copyright © 2026 Tencent）。本 fork 完全本地运行：已移除腾讯云向量数据库（TCVDB）与 COS 对象存储集成，只保留原本就是默认路径的 SQLite + 本地文件系统。变更详情见 [FORK-NOTES.md](./FORK-NOTES.md)。
+
 
 </div>
 
@@ -34,8 +37,8 @@
 一次拉起完整三件套（`memory-core` + `memory-hub` + `proxy`）：
 
 ```bash
-git clone https://github.com/Tencent/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+git clone https://github.com/deepc0py/Agent-Memory.git
+cd Agent-Memory/deploy/global-images
 cp .env.example .env
 $EDITOR .env       # 填入两组 LLM 参数（memory 组 + proxy 组）
 ./start-all.sh     # 一键起；结束会打印 claude 可直接复制的一行命令
@@ -74,7 +77,7 @@ $EDITOR .env       # 填入两组 LLM 参数（memory 组 + proxy 组）
 
 没看到你常用的 Agent？[通用接入指南](./INSTALL_CN.md#其他平台接入通用) 可以试试自己动手适配——也欢迎直接提 PR 为它加上原生支持，参见 [**CONTRIBUTING_CN.md**](./CONTRIBUTING_CN.md)。
 
-# TencentDB Agent Memory 是什么？
+# Agent Memory 是什么？
 
 我们从一个很实际的问题出发：**怎样减少使用 Agent 时的重复工作？**
 
@@ -139,7 +142,7 @@ $EDITOR .env       # 填入两组 LLM 参数（memory 组 + proxy 组）
 
 ## 冷启动：先读档，再开工
 
-多数 Agent 的第一件工作，是重新学习你的项目，TencentDB Agent Memory 把你已经付过的学习成本变成存档：
+多数 Agent 的第一件工作，是重新学习你的项目，Agent Memory 把你已经付过的学习成本变成存档：
 
 <img alt="企业微信截图_17844464494523" src="assets/images/flowchart3.cn.png" />
 
@@ -193,7 +196,7 @@ Tiny but Serious Inc.
 
 RAG 解决“能查到什么”。Team Memory 还要解决“谁可以用、哪个版本有效、应该给哪个 Agent”。
 
-| | 聊天历史 | 普通 RAG | TencentDB Agent Memory |
+| | 聊天历史 | 普通 RAG | Agent Memory |
 | :--- | :---: | :---: | :---: |
 | 跨会话理解用户 | △ | △ | ✅ Chat Memory |
 | 沉淀可执行经验 | — | — | ✅ Skill |
@@ -238,7 +241,7 @@ RAG 解决“能查到什么”。Team Memory 还要解决“谁可以用、哪�
 
 ## 技术实现
 
-TencentDB Agent Memory 不追求“存下所有东西”，而是解决三个问题：**什么值得留下、谁可以使用、下一次怎样少拿但拿对。**
+Agent Memory 不追求“存下所有东西”，而是解决三个问题：**什么值得留下、谁可以使用、下一次怎样少拿但拿对。**
 
 <img alt="技术实现总览：沉淀（L0–L3）、记忆资产、Memory Hub、按身份装配到 Agent" src="assets/images/flowchart5.cn.png" />
 
@@ -270,7 +273,7 @@ Chat Memory、Skill、Wiki 和 CodeGraph 都被统一登记为 Memory Asset。Me
 
 ## Benchmark
 
-| Benchmark | 无 TencentDB Agent Memory | 启用后 | 相对提升 |
+| Benchmark | 无 Agent Memory | 启用后 | 相对提升 |
 | :--- | :---: | :---: | :---: |
 | **PersonaMem** | 48% | **76%** | **+59%** |
 
@@ -303,7 +306,7 @@ Agent Memory 还没有标准答案。Bug、文档、Benchmark、新框架适配�
 ---
 ## 致谢
 
-TencentDB Agent Memory 的设计站在开源社区的肩膀上：
+Agent Memory 的设计站在开源社区的肩膀上：
 
 - [**CodeGraph**](https://github.com/colbymchenry/codegraph)：我们的 CodeGraph 资产模块**复用了该项目的代码**。其"预索引的代码图谱"的设计，是我们该模块实现的基础。
 - [**Hermes Agent**](https://github.com/nousresearch/hermes-agent)（Nous Research）：我们的 Skill 资产管理**复用了 Hermes Agent 中部分 Skill 相关代码，并在此基础上做了进一步优化**。
@@ -316,8 +319,8 @@ TencentDB Agent Memory 的设计站在开源社区的肩膀上：
 
 我们欢迎一切形式的贡献——Bug 反馈、功能建议、文档勘误、Benchmark 复现、生态集成，或者一个 Pull Request 都可以。Agent 记忆这件事远未有定论，希望和大家一起把它做出来。
 
-- 🐞 **发现 Bug 或有疑问？** 欢迎到 [GitHub Issues](https://github.com/Tencent/TencentDB-Agent-Memory/issues) 提交，我们会在 24 小时内响应。
-- 💡 **有想法想交流？** 欢迎在 [GitHub Discussions](https://github.com/Tencent/TencentDB-Agent-Memory/discussions) 发起讨论。
+- 🐞 **发现 Bug 或有疑问？** 欢迎到 [GitHub Issues](https://github.com/deepc0py/Agent-Memory/issues) 提交，我们会在 24 小时内响应。
+- 💡 **有想法想交流？** 欢迎在 [GitHub Discussions](https://github.com/deepc0py/Agent-Memory/discussions) 发起讨论。
 - 🛠️ **想贡献代码？** 请先阅读 [CONTRIBUTING.md](./CONTRIBUTING_CN.md)。
 - 💬 **想加入交流群？** 扫码加入 **Agent Memory 微信社群**，与早期开发者直接对话。
 <p align="center"><img src="https://github.com/user-attachments/assets/3d762dc0-3e51-4a63-8ded-1ad60c4fe612" width="200" alt="Agent Memory 微信社群二维码" />
@@ -331,7 +334,7 @@ TencentDB Agent Memory 的设计站在开源社区的肩膀上：
 
 ## ✨ 贡献者
 
-> 💡 感谢以下Contributors与我们一起共建，是你们让 TencentDB Agent Memory 变得更完善
+> 💡 感谢以下Contributors与我们一起共建，是你们让 Agent Memory 变得更完善
 
 <div align="center">
   <a href="https://github.com/TencentCloud/TencentDB-Agent-Memory/graphs/contributors">
@@ -349,11 +352,11 @@ TencentDB Agent Memory 的设计站在开源社区的肩膀上：
 <table width="100%">
   <tr>
     <td width="68%">
-      <b>如果 TencentDB Agent Memory 对你有所帮助，欢迎为项目点亮 ⭐ 支持。</b><br />
+      <b>如果 Agent Memory 对你有所帮助，欢迎为项目点亮 ⭐ 支持。</b><br />
       如果有任何建议，欢迎提出issue讨论。
     </td>
     <td width="32%" align="right">
-      <img src="./assets/images/star-helper.png" alt="Star TencentDB Agent Memory" width="260" />
+      <img src="./assets/images/star-helper.png" alt="Star Agent Memory" width="260" />
     </td>
   </tr>
 </table>
@@ -370,4 +373,4 @@ TencentDB Agent Memory 的设计站在开源社区的肩膀上：
 
 ---
 
-[MIT](./LICENSE) © TencentDB Agent Memory Team
+[MIT](./LICENSE) © 2026 Tencent. See [LICENSE](./LICENSE).

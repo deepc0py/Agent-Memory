@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你对 **TencentDB Agent Memory** 项目的关注！本文档覆盖仓库内所有开源模块
+感谢你对 **Agent Memory** 项目的关注！本文档覆盖仓库内所有开源模块
 （`MemoryCore` / `MemoryPanel` / `MemoryKnowledge` / `MemoryProxy` + SDK）的
 通用贡献流程。想深入某个模块的开发细节，看该模块目录下的
 `CONTRIBUTING.md`（当有时）或 `README.md`。
@@ -47,7 +47,7 @@ tdai-memory-openclaw-plugin/
 
 ```bash
 git clone https://github.com/Tencent/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+cd Agent-Memory/deploy/global-images
 cp .env.example .env && $EDITOR .env
 ./start-all.sh
 ```

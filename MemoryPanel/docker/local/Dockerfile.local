@@ -20,11 +20,14 @@
 # ──────────────────────────────────────────────────────────────────────
 ARG PANEL_UI=web
 
-# ── base：node:22-slim + 腾讯云 apt 镜像 + 原生编译工具链 ──────────────
+# ── base：node:22-slim + 可选 apt 镜像 + 原生编译工具链 ──────────────
 FROM node:22-slim AS base
 
-RUN sed -i 's|deb.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
-    sed -i 's|deb.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list 2>/dev/null || true
+ARG APT_MIRROR=""
+RUN if [ -n "$APT_MIRROR" ]; then \
+      sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources 2>/dev/null || \
+      sed -i "s|deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list 2>/dev/null || true; \
+    fi
 
 # better-sqlite3 原生编译 + git（可选）+ curl（healthcheck）
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -37,7 +40,7 @@ WORKDIR /app
 
 # ── ui-builder：只构建被选中的面板（web 或 frontend）→ /ui/dist ────────
 # WEB_UI=1（默认）：正常构建面板 UI。
-# WEB_UI=0：跳过面板 UI 构建，生成占位 dist。面板 UI 依赖 @tencent/* 内部包，
+# WEB_UI=0：跳过面板 UI 构建，生成占位 dist。用于无法访问 npm 源的构建环境，
 #   公共 npm 镜像没有；离线/无内部源时用它绕过。control 后端与 /health、/api/
 #   不受影响，仅静态面板不可用（见 src/panel/http/app.ts：/api、/health 优先返回）。
 FROM base AS ui-builder

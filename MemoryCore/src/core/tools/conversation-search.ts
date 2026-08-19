@@ -139,7 +139,7 @@ export async function executeConversationSearch(params: {
   // ── Over-retrieve for later filtering and RRF merging ──
   const candidateK = sessionFilter ? limit * 4 : limit * 3;
 
-  // ── Native hybrid short-circuit (TCVDB) ──
+  // ── Native hybrid short-circuit ──
   // If the store natively supports hybrid search (dense + sparse + RRF in a
   // single API call), skip the dual-path FTS+Vector logic to avoid a redundant
   // second HTTP request with garbled FTS tokens as embedding input.

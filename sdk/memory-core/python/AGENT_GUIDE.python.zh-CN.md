@@ -19,7 +19,7 @@
 ## 0. 初始化
 
 ```python
-from tencentdb_agent_memory import MemoryClient, AsyncMemoryClient
+from agent_memory import MemoryClient, AsyncMemoryClient
 
 # 同步
 client = MemoryClient(
@@ -196,7 +196,7 @@ agent 一轮结束时框架给的是**完整历史**，不是本轮新增。直�
 非零 code 抛 `TDAMError`：
 
 ```python
-from tencentdb_agent_memory import TDAMError
+from agent_memory import TDAMError
 
 try:
     content = await client.read_file("scene_blocks/x.md")
@@ -225,7 +225,7 @@ except TDAMError as e:
 上面讲的都是 `MemoryClient`（数据面：读写记忆）。如果你还需要**管理** Knowledge 知识源（wiki / code-graph）的元数据，用 `MetadataClient`（v3 管理面，不需要 isolation 四元组）：
 
 ```python
-from tencentdb_agent_memory.v3 import MetadataClient
+from agent_memory.v3 import MetadataClient
 
 meta = MetadataClient(
     endpoint="http://127.0.0.1:8420",

@@ -621,7 +621,7 @@ export function createEmbeddingService(
 
 /**
  * No-op embedding service for backends with built-in server-side embedding
- * (e.g., TCVDB with Collection-level embedding config).
+ * (e.g. a store with collection-level embedding config).
  *
  * All embed() calls return an empty Float32Array because the server generates
  * vectors automatically from the text field during upsert/search.

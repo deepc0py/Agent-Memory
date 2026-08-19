@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ──────────────────────────────────────────────────────────────────────
-# TencentDB-Agent-Memory · MemoryProxy — Production Image
+# Agent-Memory · MemoryProxy — Production Image
 # ──────────────────────────────────────────────────────────────────────
 # Multi-stage build (requires DOCKER_BUILDKIT=1):
 #   1. deps-builder: install all deps (incl. native compile toolchain for
@@ -25,7 +25,7 @@
 FROM node:22-slim AS deps-builder
 
 # 使用 Debian 官方 apt 源（deb.debian.org）。如构建缓慢，可在本地构建时替换为镜像源，例如：
-#   sed -i 's|deb.debian.org|mirrors.tencent.com|g' /etc/apt/sources.list.d/debian.sources
+#   sed -i 's|deb.debian.org|<apt-mirror-host>|g' /etc/apt/sources.list.d/debian.sources
 
 # Native build toolchain（better-sqlite3 / node-pty 需要编译）
 # 使用 BuildKit cache mount 缓存 apt 包，避免重复下载

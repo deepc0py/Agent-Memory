@@ -9,7 +9,7 @@
 #     --llm-base-url https://api.example.com/v1
 #
 # Env overrides:
-#   TEAM_KNOWLEDGE_IMAGE=csighub.tencentyun.com/<ns>/team-knowledge:0.1.0
+#   TEAM_KNOWLEDGE_IMAGE=registry.example.com/<ns>/team-knowledge:0.1.0
 #   TEAM_KNOWLEDGE_CONTAINER=team-knowledge
 #   TEAM_KNOWLEDGE_VOLUME=team-knowledge-data
 #   TEAM_KNOWLEDGE_HOST_PORT=8421

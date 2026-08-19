@@ -234,7 +234,7 @@ export async function writeMemory(params: {
     sessionId: sessionId || DEFAULT_ISOLATION_ID,
     taskId,
     teamId,
-    // Tenancy isolation — propagated end-to-end so SQLite / TCVDB upsert
+    // Tenancy isolation — propagated end-to-end so the store upsert
     // can persist the row's owner. Empty strings preserve pre-isolation
     // behaviour for callers that haven't been updated yet.
     userId: userId || DEFAULT_ISOLATION_ID,

@@ -20,16 +20,16 @@ import path from "node:path";
 // ============================
 
 export interface ManifestStoreInfo {
-  type: "sqlite" | "tcvdb";
+  /**
+   * Store backend this data directory is bound to. Only "sqlite" is written
+   * now; the field stays a plain string so a manifest persisted by an older
+   * build (e.g. type "tcvdb") still parses and produces a useful
+   * "store type changed" diff rather than a crash.
+   */
+  type: string;
   sqlite?: {
     /** Relative path to the SQLite DB file (relative to dataDir). */
     path: string;
-  };
-  tcvdb?: {
-    url: string;
-    database: string;
-    /** User-friendly alias (optional). */
-    alias?: string;
   };
 }
 
@@ -101,11 +101,8 @@ export function writeManifest(dataDir: string, manifest: Manifest): void {
 // ============================
 
 export interface StoreConfigSnapshot {
-  type: "sqlite" | "tcvdb";
+  type: "sqlite";
   sqlitePath?: string;
-  tcvdbUrl?: string;
-  tcvdbDatabase?: string;
-  tcvdbAlias?: string;
 }
 
 /**
@@ -113,15 +110,7 @@ export interface StoreConfigSnapshot {
  */
 export function buildStoreInfo(snapshot: StoreConfigSnapshot): ManifestStoreInfo {
   const info: ManifestStoreInfo = { type: snapshot.type };
-  if (snapshot.type === "sqlite") {
-    info.sqlite = { path: snapshot.sqlitePath ?? "vectors.db" };
-  } else {
-    info.tcvdb = {
-      url: snapshot.tcvdbUrl!,
-      database: snapshot.tcvdbDatabase!,
-      alias: snapshot.tcvdbAlias || undefined,
-    };
-  }
+  info.sqlite = { path: snapshot.sqlitePath ?? "vectors.db" };
   return info;
 }
 
@@ -143,15 +132,6 @@ export function diffStoreBinding(
   if (persisted.type === "sqlite" && current.type === "sqlite") {
     if (persisted.sqlite?.path !== current.sqlite?.path) {
       diffs.push(`sqlite path changed: ${persisted.sqlite?.path} → ${current.sqlite?.path}`);
-    }
-  }
-
-  if (persisted.type === "tcvdb" && current.type === "tcvdb") {
-    if (persisted.tcvdb?.url !== current.tcvdb?.url) {
-      diffs.push(`tcvdb url changed: ${persisted.tcvdb?.url} → ${current.tcvdb?.url}`);
-    }
-    if (persisted.tcvdb?.database !== current.tcvdb?.database) {
-      diffs.push(`tcvdb database changed: ${persisted.tcvdb?.database} → ${current.tcvdb?.database}`);
     }
   }
 

@@ -14,7 +14,7 @@ and are validated locally before a request is sent.
 
 >>> from tencentdb_agent_memory.v3 import SkillClient
 >>> skills = SkillClient(
-...     endpoint="https://memory.tencentyun.com",
+...     endpoint="https://memory.example.com",
 ...     api_key="sk-...",
 ...     service_id="mem-abc",
 ...     team_id="t1", agent_id="agent-coder", user_id="u1",

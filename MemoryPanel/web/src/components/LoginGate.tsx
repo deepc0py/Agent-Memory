@@ -289,7 +289,7 @@ export default function LoginGate({
         <div className="flex-1 flex flex-col items-center justify-center px-8">
           <HeroIllustration />
           <h2 className="mt-8 text-xl font-semibold text-white/90 tracking-wide">
-            TencentDB Memory Hub
+            Agent Memory Hub
           </h2>
           <p className="mt-2 text-sm text-slate-400 text-center max-w-xs">
             {t('login.tagline')}

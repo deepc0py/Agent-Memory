@@ -82,7 +82,7 @@ docker run -d --name tmc-control \
 
 ### 禁用面板 UI 构建（`WEB_UI=0`）
 
-面板 UI 依赖 `@tencent/*` 等内部包，公共 npm 镜像不提供。若构建环境**无法访问内部 npm 源**（如离线机、外部 CI），`npm install` 会失败。此时用 `WEB_UI=0` 跳过 UI 构建：
+若构建环境**无法访问 npm 源**（如离线机、受限 CI），`npm install` 会失败。此时用 `WEB_UI=0` 跳过 UI 构建：
 
 ```bash
 docker build \

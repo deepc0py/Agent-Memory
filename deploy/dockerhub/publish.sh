@@ -20,7 +20,7 @@
 #   NAMESPACE=agentmemory          目标 namespace
 #   PLATFORMS=linux/amd64,linux/arm64
 #   ALSO_LATEST=1                  同时推 :latest
-#   APT_MIRROR=mirrors.tencent.com 构建期 apt 加速（默认走 Debian 官方源）
+#   APT_MIRROR=<host> 构建期 apt 加速（默认走 Debian 官方源）
 
 set -euo pipefail
 

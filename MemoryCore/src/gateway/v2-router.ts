@@ -233,7 +233,7 @@ export interface V2RouterDeps {
    * single-node open-source ("standalone") and cloud multi-tenant ("service"):
    *   - standalone: mirror v2 conversation/add L0 to <dataDir>/conversations/<date>.jsonl
    *                 (parity with v1 capture path; useful for human inspection / seed verify)
-   *   - service:    skip the JSONL mirror — service stores authoritative L0 in TCVDB +
+   *   - service:    skip the JSONL mirror — service stores authoritative L0 in the pooled store +
    *                 COS via its own pathway; mirroring to local FS would write to
    *                 ephemeral pod disk and is operationally meaningless.
    */
@@ -1663,7 +1663,7 @@ async function syncProfileToVdb(
     const id = buildProfileStableId(scope, type, filename);
 
     // Probe current VDB version to satisfy the optimistic-lock check in
-    // TcvdbMemoryStore.syncProfiles (which compares baselineVersion against
+    // syncProfiles (which compares baselineVersion against
     // the remote version). Without this, the second and subsequent writes
     // to the same profile would be silently skipped as a version conflict.
     // Best-effort: if queryProfilesByIds/pullProfiles is unavailable or fails,

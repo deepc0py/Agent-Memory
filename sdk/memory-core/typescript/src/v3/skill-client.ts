@@ -81,7 +81,7 @@ export interface SkillClientConfig extends MemoryClientConfig, SkillClientDefaul
  *
  * ```ts
  * const skills = new SkillClient({
- *   endpoint: "https://memory.tencentyun.com",
+ *   endpoint: "https://memory.example.com",
  *   apiKey: "sk-...",
  *   serviceId: "mem-abc",
  *   teamId: "t1",

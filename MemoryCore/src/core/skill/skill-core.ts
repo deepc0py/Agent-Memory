@@ -262,7 +262,7 @@ export class SkillCore {
     // skill 时碰撞概率 ~1.5e-10），工程上"永远不会撞"；但仍加一层 preflight
     // 防御，把"撞了静默覆盖"变成"撞了 retry"。为什么不上 DB UNIQUE 约束：
     //   - SQLite skills 表 UNIQUE(skill_id, version) 已存在，v1 碰撞会被物理挡住
-    //   - TCVDB 主键是 row_id（每行唯一），无法给 skill_id 加"仅 v1 唯一"约束
+    //   - 主键是 row_id（每行唯一），无法给 skill_id 加"仅 v1 唯一"约束
     //     （skill 天生多版本，version 2/3 就是同 skill_id 共存）
     // → 应用层 preflight 是唯一可移植到两种 store 的方案。
     //

@@ -56,7 +56,7 @@ class MemoryClient:
         from tencentdb_agent_memory import MemoryClient
 
         client = MemoryClient(
-            endpoint="https://memory.tencentyun.com",
+            endpoint="https://memory.example.com",
             api_key="sk-xxxxxxxx",
             service_id="mem-xxxxxxxx",
         )

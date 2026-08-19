@@ -14,7 +14,6 @@
 > 多架构（`linux/amd64` + `linux/arm64`），公开可拉、无需登录。想固定版本时把 `.env` 里的 tag 从
 > `:latest` 换成具体版本即可，例如 `:1.0.0-beta.1`。
 >
-> 腾讯内部同事也可以覆盖到内网私仓 `mirrors.tencent.com/memory-team-control/` —— 见 `.env.example` 里
 > 注释掉的备选块。
 
 ## 环境要求

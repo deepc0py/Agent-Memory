@@ -2733,7 +2733,7 @@ export class VectorStore implements IMemoryStore {
    * 清空某个 (team, agent) 下的全部 L0 + L1 内容（含向量 / FTS 附属行）。
    * 不动entity_* / meta_* 资产表 —— 资产 ID 与绑定关系完整保留。
    *
-   * sqlite store 不落L2/L3 profile 行（profiles 表只存在于 TCVDB），
+   * sqlite store 不落 L2/L3 profile 行（profiles 表由远端存储后端提供），
    * 所以 profilesDeleted 恒为 0，L2/L3 文件由调用方走 StorageAdapter 清理。
    */
   clearMemoryContent(filter: MemoryContentClearFilter): MemoryContentClearResult {

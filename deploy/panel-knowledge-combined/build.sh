@@ -11,7 +11,7 @@
 #   PREPARE_ONLY=1 ./build.sh                # 只 rsync context，不 docker build（供 publish.sh）
 #
 # 默认源码均在本仓库根下：
-#   memory-tencentdb/
+#   Agent-Memory/
 #   ├── MemoryPanel/                         # panel 后端 + web 前端
 #   ├── MemoryKnowledge/                     # knowledge service
 #   └── deploy/panel-knowledge-combined/     # 本配方
@@ -21,7 +21,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"          # memory-tencentdb 根
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"          # 仓库根
 WORKSPACE_ROOT="$(dirname "$REPO_ROOT")"               # 上一级（默认 CTX_DIR 落点）
 
 TMC_DIR="${TMC_DIR:-$REPO_ROOT/MemoryPanel}"

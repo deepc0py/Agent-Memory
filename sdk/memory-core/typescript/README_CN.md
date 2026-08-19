@@ -1,6 +1,6 @@
 # @tencentdb-agent-memory/memory-sdk-ts
 
-**TencentDB Agent Memory** 的 TypeScript SDK，同时支持 v2 兼容 API 和 v3 严格 isolation API。
+**Agent Memory** 的 TypeScript SDK，同时支持 v2 兼容 API 和 v3 严格 isolation API。
 
 - 默认导出 `MemoryClient` 保持 v2 兼容，老代码无需修改。
 - 新增 `@tencentdb-agent-memory/memory-sdk-ts/v3` 子路径，推荐新接入使用 v3。

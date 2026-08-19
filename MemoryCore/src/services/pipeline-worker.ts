@@ -657,7 +657,7 @@ export class PipelineWorker {
    *
    * v2 pipeline 默认 (lockGranularity="session", 实际是 (instance, team, agent) 散开):
    *   - L1: pipeline:{inst:tid:aid}:s:{sess}   — session 级锁
-   *           L1 数据按 (team,user,agent,session) 在 TCVDB 隔离，
+   *           L1 数据按 (team,user,agent,session) 在存储层隔离，
    *           不同 session 真并发抽取
    *   - L2: pipeline:{inst:tid:aid}            — agent 级锁
    *           L2 落地是 profiles/team:T|agent:X/scene_blocks/ 共享目录，

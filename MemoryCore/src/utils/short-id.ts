@@ -14,7 +14,7 @@
  *
  * 用于：
  *   - SkillCore 生成 skill_id（`skl-` + 12 字符 = 16 字符，与现状同长度）
- *   - SqliteSkillStore / TcvdbSkillStore 生成 row_id
+ *   - SqliteSkillStore 生成 row_id
  */
 
 import { randomBytes } from "node:crypto";

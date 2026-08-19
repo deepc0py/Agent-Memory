@@ -1,4 +1,4 @@
-# OpenClaw 适配：TencentDB Agent Memory（v3）
+# OpenClaw 适配：Agent Memory（v3）
 
 简体中文 · [English](./README.md)
 
@@ -6,8 +6,8 @@
 
 | 项 | 说明 |
 |----|------|
-| 插件 ID | `memory-tencentdb-client`（历史 ID；本分支实现为 v3） |
-| SDK | [`@tencentdb-agent-memory/memory-sdk-ts-v2@1.0.0-beta.2`](https://www.npmjs.com/package/@tencentdb-agent-memory/memory-sdk-ts-v2/v/1.0.0-beta.2)（npm；根入口即 v3） |
+| 插件 ID | `agent-memory-client`（历史 ID；本分支实现为 v3） |
+| SDK | [`@agent-memory/memory-sdk@1.0.0-beta.2`](https://www.npmjs.com/package/@agent-memory/memory-sdk/v/1.0.0-beta.2)（npm；根入口即 v3） |
 | 数据面 | `MemoryClient` → `/v3/*` + isolation（`teamId` / `agentId` / `userId`） |
 | COS 读文件 | 工具 `tdai_read_cos`，`createMemoryFileReader`（`POST /v2/cos/secret` + STS） |
 | 不含 | Offload / Context Engine |
@@ -20,7 +20,7 @@
 
 ```text
 OpenClaw runtime
-  └─ memory-tencentdb-client plugin
+  └─ agent-memory-client plugin
        ├─ hooks/capture.ts             agent_end → addConversation (L0, /v3)
        ├─ hooks/recall.ts              before_prompt_build → 搜索 + prompt 注入
        ├─ tools/memory-search.ts       tdai_memory_search → searchAtomic (L1)
@@ -28,11 +28,11 @@ OpenClaw runtime
        └─ tools/read-cos.ts            tdai_read_cos → MemoryFileReader（COS STS）
             │
             ▼
-       @tencentdb-agent-memory/memory-sdk-ts-v2
+       @agent-memory/memory-sdk
             │  MemoryClient            →  HTTP /v3/*
             │  createMemoryFileReader  →  /v2/cos/secret + STS GET
             ▼
-       TencentDB Agent Memory Gateway（standalone :8420 或远端服务）
+       Agent Memory Gateway（standalone :8420 或远端服务）
 ```
 
 ## 工具
@@ -71,7 +71,7 @@ MEMORY_INSTALL_MODE=server \
   bash scripts/install-openclaw-plugin.sh
 ```
 
-脚本会安装并构建本插件（`npm install` 从 registry 拉取 SDK）、执行 `openclaw plugins install -l`，并更新 `~/.openclaw/openclaw.json`：设置 `plugins.slots.memory = "memory-tencentdb-client"`，启用插件，写入 `server`（含 isolation）、`recall`、`capture`。**OpenClaw >= 2026.4.24** 时写入 `hooks.allowPromptInjection` / `hooks.allowConversationAccess`；更老版本会自动跳过这两个字段。
+脚本会安装并构建本插件（`npm install` 从 registry 拉取 SDK）、执行 `openclaw plugins install -l`，并更新 `~/.openclaw/openclaw.json`：设置 `plugins.slots.memory = "agent-memory-client"`，启用插件，写入 `server`（含 isolation）、`recall`、`capture`。**OpenClaw >= 2026.4.24** 时写入 `hooks.allowPromptInjection` / `hooks.allowConversationAccess`；更老版本会自动跳过这两个字段。
 
 常用环境变量：`OPENCLAW_CONFIG_FILE`、`TDAI_MEMORY_ENDPOINT`、`TDAI_MEMORY_API_KEY`、`TDAI_MEMORY_INSTANCE_ID`、`TDAI_MEMORY_TEAM_ID`、`TDAI_MEMORY_AGENT_ID`、`TDAI_MEMORY_USER_ID`、`WRITE_OPENCLAW_CONFIG=0`。
 
@@ -92,7 +92,7 @@ npm install
 npm run build
 ```
 
-`package.json` 依赖 npm 包 [`@tencentdb-agent-memory/memory-sdk-ts-v2@1.0.0-beta.2`](https://www.npmjs.com/package/@tencentdb-agent-memory/memory-sdk-ts-v2/v/1.0.0-beta.2)（根入口即 v3）。
+`package.json` 依赖 npm 包 [`@agent-memory/memory-sdk@1.0.0-beta.2`](https://www.npmjs.com/package/@agent-memory/memory-sdk/v/1.0.0-beta.2)（根入口即 v3）。
 
 ### 3. 安装到 OpenClaw
 
@@ -113,10 +113,10 @@ openclaw plugins install -l .
 {
   "plugins": {
     "slots": {
-      "memory": "memory-tencentdb-client"
+      "memory": "agent-memory-client"
     },
     "entries": {
-      "memory-tencentdb-client": {
+      "agent-memory-client": {
         "enabled": true,
         "hooks": {
           "allowPromptInjection": true,
@@ -191,8 +191,8 @@ openclaw gateway restart
 
 ```text
 openclaw-plugin/
-├── openclaw.plugin.json       # 插件清单（id = memory-tencentdb-client）
-├── package.json               # npm: @tencentdb-agent-memory/memory-sdk-ts-v2
+├── openclaw.plugin.json       # 插件清单（id = agent-memory-client）
+├── package.json               # npm: @agent-memory/memory-sdk
 ├── index.ts                   # OpenClaw 入口（v3 client + COS reader）
 ├── src/hooks/capture.ts       # L0 捕获
 ├── src/hooks/recall.ts        # 召回与 prompt 注入

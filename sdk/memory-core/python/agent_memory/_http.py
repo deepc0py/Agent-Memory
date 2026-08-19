@@ -41,7 +41,7 @@ class HttpStub(Stub):
     ----------
     endpoint : str
         Base URL of the memory service, e.g.
-        ``https://memory.tencentyun.com``.
+        ``https://memory.example.com``.
     api_key : str
         Bearer token sent via ``Authorization`` header.
     service_id : str
