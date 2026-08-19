@@ -44,60 +44,27 @@ export interface CostGuardConfig {
 }
 
 /**
- * ProxyStorage configuration —— injection/skill 数据从 Redis 迁到 COS/SQLite/FS
- * 的统一存储抽象层。见 docs/design/2026-07-10-cos-ttl-nottl-split-plan.md
+ * ProxyStorage configuration —— injection/skill 数据从 Redis 迁到 SQLite/FS
+ * 的统一存储抽象层。
  *
  * 当 `enabled: true` 时，注入层与 Skill 层会用 ProxyStorage 替换 Redis repo；
  * 否则完全走原 Redis 路径。CostGuard 的 `cg:sess:*` 不受影响。
  *
  * 存储 key 前缀分两档：
- *   - `ttl/` —— 热缓存（Session Init State / Injection Hook 预热），配 COS
- *     lifecycle rule `ttlDays` 天未修改自动删。丢了能重建，业务无感。
- *   - `nottl/` —— 业务态（Binding / Skill 抽取 / Skill 版本锁），**不配** rule，
- *     永久保留。
+ *   - `ttl/` —— 热缓存（Session Init State / Injection Hook 预热），由 sweeper
+ *     按 `ttlDays` 清理。丢了能重建，业务无感。
+ *   - `nottl/` —— 业务态（Binding / Skill 抽取 / Skill 版本锁），永久保留。
  */
 export interface StorageConfig {
   /** 总开关。false = 完全走原 Redis 路径，本次迁移代码等同于未加载。 */
   enabled: boolean;
-  /** 优选后端；init 失败按 cos → sqlite → fs → memory 顺序降级。 */
-  backend: "cos" | "sqlite" | "fs" | "memory";
+  /** 优选后端；init 失败按 sqlite → fs → memory 顺序降级。 */
+  backend: "sqlite" | "fs" | "memory";
   /**
    * `ttl/` 前缀下对象的生存期（天）。只对 ttl 前缀生效，nottl 完全不受影响。
-   * 默认 7 天，与 COS lifecycle rule 的粒度对齐（COS 天级扫描）。
+   * 默认 7 天。
    */
   ttlDays: number;
-
-  cos: {
-    /**
-     * 业务命名空间前缀（跟 core 的 memory_v2/cos_data 隔离）。
-     * bucket/region/endpointDomain 都由 Shark 返回的 CosUrl 解析，不用配。
-     */
-    rootPrefix: string;
-    /**
-     * 可选：强制走 VPC 内网 / 自定义域名（例：`cos.example.com`）。
-     * 空则用 Shark 返回 CosUrl 里的 host。
-     */
-    endpointDomain?: string;
-    /**
-     * Shark 拉临时凭证 —— 每个 spaceId 独立 STS，权限严格绑到
-     * `proxy_cache/{ttl|nottl}/{spaceId}/*` 两个前缀。
-     * 见 docs/design/2026-07-12-cos-shark-sts-credential-plan.md §3.1。
-     */
-    shark: {
-      /** Shark base URL，例如 `http://gateway.example.com:8000`。 */
-      baseUrl: string;
-      /** shark HTTP 请求超时。默认 10s。 */
-      timeoutMs: number;
-      /** 5xx / 429 / 网络错 / 超时的重试次数。默认 2。 */
-      retryCount: number;
-      /** STS 到期前多少 ms 提前刷新。默认 2min。 */
-      refreshBufferMs: number;
-      /** per-spaceId backend 池上限（LRU）。默认 100。 */
-      maxSpaces: number;
-      /** LRU evict 时延迟关闭旧 backend 的 ms。默认 30_000。 */
-      graceCloseDelayMs: number;
-    };
-  };
 
   sqlite: {
     /** 空 = 用 PROXY_DB_PATH 或 ~/.tdai-memory-proxy/proxy.db。 */
@@ -726,20 +693,8 @@ export interface RawYamlConfig {
   };
   storage?: {
     enabled?: boolean;
-    backend?: "cos" | "sqlite" | "fs" | "memory";
+    backend?: "sqlite" | "fs" | "memory";
     ttlDays?: number;
-    cos?: {
-      rootPrefix?: string;
-      endpointDomain?: string;
-      shark?: {
-        baseUrl?: string;
-        timeoutMs?: number;
-        retryCount?: number;
-        refreshBufferMs?: number;
-        maxSpaces?: number;
-        graceCloseDelayMs?: number;
-      };
-    };
     sqlite?: { dbPath?: string };
     fs?: { fsRoot?: string };
   };
