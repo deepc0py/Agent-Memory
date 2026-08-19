@@ -10,12 +10,10 @@
  *   interfaces re-exported here. Concrete implementations can be provided by
  *   the default local modules or by optional deployment-specific adapters.
  *
- * The gateway chooses a dependency set at startup based on deployMode. The
- * default local implementation should remain fully buildable by itself.
+ * The default local implementation remains fully buildable by itself.
  */
 
 export type {
-  IConfigSource,
   IQuotaReporter,
   QuotaSnapshot,
 } from "./types.js";

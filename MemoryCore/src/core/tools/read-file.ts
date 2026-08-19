@@ -1,5 +1,5 @@
 /**
- * read_cos tool: Agent-callable tool for reading files from COS (or local storage).
+ * read_file tool: Agent-callable tool for reading stored memory files.
  *
  * This tool allows the Agent to read Markdown scenario files, persona files,
  * or any other text content stored via IStorageBackend.
@@ -23,20 +23,20 @@
 
 import type { IStorageBackend, StorageLogger } from "../storage/types.js";
 
-const TAG = "[memory-tencentdb][read_cos]";
+const TAG = "[memory-core][read_file]";
 
 // ============================
 // Types
 // ============================
 
-export interface ReadCosParams {
+export interface ReadFileParams {
   /** File path to read, e.g. "scenes/work/2026Q1.md" or "persona/persona.md". */
   path: string;
   /** Optional: encoding hint. Default is "utf-8". */
   encoding?: string;
 }
 
-export interface ReadCosResult {
+export interface ReadFileResult {
   /** Whether the file was found and read successfully. */
   success: boolean;
   /** File path that was requested. */
@@ -54,18 +54,18 @@ export interface ReadCosResult {
 // ============================
 
 /**
- * Execute the read_cos tool: read a file from storage by path.
+ * Execute the read_file tool: read a file from storage by path.
  *
  * @param params  Tool parameters from the LLM
  * @param storage IStorageBackend instance (injected from plugin context)
  * @param logger  Logger instance
- * @returns ReadCosResult
+ * @returns ReadFileResult
  */
-export async function executeReadCos(
-  params: ReadCosParams,
+export async function executeReadFile(
+  params: ReadFileParams,
   storage: IStorageBackend,
   logger?: StorageLogger,
-): Promise<ReadCosResult> {
+): Promise<ReadFileResult> {
   const { path } = params;
 
   if (!path || typeof path !== "string") {
@@ -134,8 +134,8 @@ export async function executeReadCos(
 // Tool Schema (for OpenClaw registerTool)
 // ============================
 
-/** JSON Schema for the read_cos tool parameters. */
-export const READ_COS_TOOL_SCHEMA = {
+/** JSON Schema for the read_file tool parameters. */
+export const READ_FILE_TOOL_SCHEMA = {
   type: "object" as const,
   properties: {
     path: {
@@ -150,10 +150,10 @@ export const READ_COS_TOOL_SCHEMA = {
 };
 
 /** Tool name constant. */
-export const READ_COS_TOOL_NAME = "tdai_read_cos";
+export const READ_FILE_TOOL_NAME = "tdai_read_file";
 
 /** Tool description visible to the LLM. */
-export const READ_COS_TOOL_DESCRIPTION =
+export const READ_FILE_TOOL_DESCRIPTION =
   "Read a file from the memory storage system by its full relative key. " +
   "Use this to read scenario documents (L2), persona profiles (L3), " +
   "or other stored text files. Returns the file content as text. " +

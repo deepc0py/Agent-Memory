@@ -25,24 +25,9 @@ export type {
 export { TdaiCore } from "./tdai-core.js";
 export type { TdaiCoreOptions } from "./tdai-core.js";
 
-// Instance config provider (VDB per-instance pool + COS global).
-// LocalConfigSource lives inline in instance-config-provider.ts; other
-// deployments may provide their own IConfigSource implementation.
-export {
-  InstanceConfigProvider,
-  LocalConfigSource,
-} from "./instance-config-provider.js";
-export type {
-  VdbConfig,
-  CosConfig,
-  InstanceConfig,
-  IConfigSource,
-  InstanceConfigProviderOptions,
-} from "./instance-config-provider.js";
-
 // Store pool (per-instanceId Store instances)
 export { StorePool } from "./store/store-pool.js";
-export type { PooledStore, StorePoolOptions, StoreMode } from "./store/store-pool.js";
+export type { PooledStore, StorePoolOptions } from "./store/store-pool.js";
 
 // Storage backend (unified file/object abstraction).
 // Optional remote object storage backends are loaded dynamically by

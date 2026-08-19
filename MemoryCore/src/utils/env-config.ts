@@ -26,7 +26,7 @@
  *     read at runtime with no behavioral change.
  *
  * Rules for adding new readers here:
- *   - One reader per variable (or one per logical group, e.g. all COS_*).
+ *   - One reader per variable (or one per logical group).
  *   - Always provide a typed default; never return `undefined`.
  *   - Read env values through the local `ENV` constant below; do NOT
  *     write `process` followed by `.env` directly anywhere.
@@ -58,81 +58,6 @@ export function resolveMaxBodyBytes(): number {
   const n = Number.parseInt(raw, 10);
   if (!Number.isFinite(n) || n <= 0) return DEFAULT_MAX_BODY_BYTES;
   return n;
-}
-
-/** Connection details for the per-instance vector store. */
-export interface VdbEnvConfig {
-  url: string;
-  user: string;
-  apiKey: string;
-  database: string;
-}
-
-/** Read VDB_* environment variables into a structured config object. */
-export function readVdbEnvConfig(): VdbEnvConfig {
-  return {
-    url: ENV.VDB_ENDPOINT ?? "",
-    user: ENV.VDB_USER ?? "root",
-    apiKey: ENV.VDB_API_KEY ?? "",
-    database: ENV.VDB_DATABASE ?? "default",
-  };
-}
-
-/**
- * Optional COS credentials. Returns `null` if `COS_SECRET_ID` is unset
- * (the marker we use to mean "COS not configured for this deployment").
- */
-export interface CosEnvConfig {
-  cosUrl: string;
-  tmpSecretId: string;
-  tmpSecretKey: string;
-  tmpToken: string;
-  pathPrefix: string;
-}
-
-export function readCosEnvConfig(): CosEnvConfig | null {
-  const secretId = ENV.COS_SECRET_ID;
-  if (!secretId) return null;
-  return {
-    cosUrl: ENV.COS_URL ?? "",
-    tmpSecretId: secretId,
-    tmpSecretKey: ENV.COS_SECRET_KEY ?? "",
-    tmpToken: ENV.COS_TOKEN ?? "",
-    pathPrefix: ENV.COS_PATH_PREFIX ?? "",
-  };
-}
-
-/**
- * Config consumed by the `tdai_read_cos` tool. Unlike {@link CosEnvConfig}
- * (which is for the storage-backend hot path and is loaded from the same
- * env vars used by the gateway), this variant supports a layered lookup:
- * environment variables override the values read from `cos.env`, which
- * the caller passes in as `fallback`.
- *
- * Returns each field as `string | undefined` because the tool tolerates
- * missing values and falls back to local storage when credentials are
- * incomplete.
- */
-export interface ReadCosToolEnvConfig {
-  cosSecretId: string | undefined;
-  cosSecretKey: string | undefined;
-  cosBucket: string | undefined;
-  cosRegion: string;
-  cosPrefix: string;
-  cosDomain: string | undefined;
-}
-
-export function readCosToolEnvConfig(
-  fallback: Record<string, string | undefined>,
-): ReadCosToolEnvConfig {
-  return {
-    cosSecretId: ENV.COS_SECRET_ID ?? fallback.COS_SECRET_ID,
-    cosSecretKey: ENV.COS_SECRET_KEY ?? fallback.COS_SECRET_KEY,
-    cosBucket: ENV.COS_BUCKET ?? fallback.COS_BUCKET,
-    cosRegion: ENV.COS_REGION ?? fallback.COS_REGION ?? "ap-guangzhou",
-    cosPrefix: ENV.COS_PREFIX ?? fallback.COS_PREFIX ?? "test_read_cos/",
-    cosDomain: ENV.COS_DOMAIN ?? fallback.COS_DOMAIN,
-  };
 }
 
 /**

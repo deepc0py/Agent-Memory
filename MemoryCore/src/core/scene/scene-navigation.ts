@@ -16,7 +16,7 @@ const NAV_FOOTER_LOCAL = `📌 使用说明：
 - Summary：场景的核心要点摘要`;
 
 const NAV_FOOTER_COS = `📌 使用说明：
-- Path 是 scene block 的存储路径，请使用 **tdai_read_cos** 工具读取完整内容（参数: path）
+- Path 是 scene block 的存储路径，请使用 **tdai_read_file** 工具读取完整内容（参数: path）
 - 热度：该场景被记忆命中的累计次数，越高越重要
 - Summary：场景的核心要点摘要`;
 
@@ -38,7 +38,7 @@ function heatEmoji(heat: number): string {
  * @param entries - Scene index entries
  * @param dataDir - Absolute path to the plugin data directory; when provided
  *                  and useCos=false, paths are absolute for read_file.
- * @param useCos  - When true, paths use scenes/ prefix and footer says tdai_read_cos.
+ * @param useCos  - When true, paths use scenes/ prefix and footer says tdai_read_file.
  */
 export function generateSceneNavigation(entries: SceneIndexEntry[], dataDir?: string, useCos = false): string {
   if (entries.length === 0) return "";
@@ -60,7 +60,7 @@ export function generateSceneNavigation(entries: SceneIndexEntry[], dataDir?: st
     return `${pathLine}\n${heatLine}\n${summaryLine}`;
   });
 
-  const toolHint = useCos ? "tdai_read_cos" : "read";
+  const toolHint = useCos ? "tdai_read_file" : "read";
   const footer = useCos ? NAV_FOOTER_COS : NAV_FOOTER_LOCAL;
 
   return `${NAV_HEADER}\n*以下是当前场景记忆的索引，可根据需要 ${toolHint} 读取详细内容。*\n\n${blocks.join("\n\n")}\n\n${footer}`;

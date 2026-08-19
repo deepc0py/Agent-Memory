@@ -1,18 +1,13 @@
 /**
  * StorePool — per-instanceId 的 Store 实例池
  *
- * 双模式支持:
- *   - standalone: 使用 SQLite 本地存储 (每个 instanceId 一个 SQLite 文件)
- *   - service: 使用 TCVDB 向量数据库 (每个 instanceId 一个远程 VDB 连接)
+ * 每个 instanceId 对应一个本地 SQLite 存储 (dataDir 下独立文件),
+ * 池化管理避免重复打开数据库连接。
  *
- * 与 InstanceConfigProvider 配合:
- *   1. 请求到达时, 从 InstanceConfigProvider 获取该 instanceId 的 VDB 配置
- *   2. 用 VDB 配置创建/复用 Store 实例
- *   3. 池化管理, 避免重复创建连接
+ *   - "default" instanceId → dataDir/vectors.db (与 createStoreBundle 行为一致)
+ *   - 其他 instanceId      → dataDir/instances/{instanceId}/vectors.db
  *
- * standalone 模式下:
- *   - VdbConfig 为空或来自环境变量 → 创建 SQLite Store
- *   - 固定一个 "default" instanceId, 行为与原 createStoreBundle 一致
+ * Skill 表与 Memory 表共用同一个 SQLite 连接 (见 getSkillStore)。
  */
 
 import path from "node:path";
@@ -22,11 +17,7 @@ import type { IMemoryStore, StoreLogger } from "./types.js";
 import type { EmbeddingService } from "./embedding.js";
 import { createEmbeddingService, NoopEmbeddingService } from "./embedding.js";
 import { VectorStore } from "./sqlite.js";
-import { TcvdbMemoryStore } from "./tcvdb.js";
-import { TcvdbSkillStore } from "./tcvdb-skill-store.js";
-import { createBM25Encoder } from "./bm25-local.js";
-import type { BM25LocalEncoder } from "./bm25-local.js";
-import type { VdbConfig } from "../instance-config-provider.js";
+import { SqliteSkillStore } from "../skill/skill-store.js";
 import type { ISkillStore } from "../skill/skill-store.interface.js";
 import { metricProducer } from "../report/kafka-metric-producer.js";
 
@@ -39,13 +30,10 @@ const TAG = "[store-pool]";
 export interface PooledStore {
   store: IMemoryStore;
   embedding: EmbeddingService;
-  bm25Encoder?: BM25LocalEncoder;
 }
 
 interface PoolEntry {
   pooledStore: PooledStore;
-  /** VDB 配置指纹, 用于检测配置变更 */
-  configFingerprint: string;
   lastAccessedAt: number;
 }
 
@@ -55,8 +43,6 @@ interface Logger {
   warn: (message: string) => void;
   error: (message: string) => void;
 }
-
-export type StoreMode = "sqlite" | "tcvdb";
 
 export interface KafkaMetricOptions {
   /** Kafka Broker 列表 (逗号分隔或数组) */
@@ -68,11 +54,9 @@ export interface KafkaMetricOptions {
 }
 
 export interface StorePoolOptions {
-  /** 存储模式: "sqlite" (standalone 本地) 或 "tcvdb" (service 远程) */
-  mode: StoreMode;
-  /** 记忆插件配置 (用于 BM25/embedding 设置) */
+  /** 记忆插件配置 (用于 embedding 设置) */
   memoryCfg: MemoryTdaiConfig;
-  /** 数据目录 (SQLite 模式下使用) */
+  /** 数据目录 */
   dataDir?: string;
   /** 最大池化实例数 (Memory store), 默认 100 */
   maxStores?: number;
@@ -90,12 +74,9 @@ export interface StorePoolOptions {
 export class StorePool {
   private pool = new Map<string, PoolEntry>();
   private maxStores: number;
-  readonly mode: StoreMode;
   private memoryCfg: MemoryTdaiConfig;
   private dataDir: string;
   private logger: Logger;
-  /** 全局共享的 BM25 编码器 (避免重复加载 jieba 词典导致 OOM) */
-  private sharedBm25Encoder: BM25LocalEncoder | undefined;
 
   /** Skill store 缓存上限 */
   private maxSkillStores: number;
@@ -118,18 +99,14 @@ export class StorePool {
   constructor(opts: StorePoolOptions) {
     this.maxStores = opts.maxStores ?? 100;
     this.maxSkillStores = opts.maxSkillStores ?? 100;
-    this.mode = opts.mode;
     this.memoryCfg = opts.memoryCfg;
     this.dataDir = opts.dataDir ?? ".";
     this.logger = opts.logger;
 
-    // 初始化时创建一次 BM25 编码器, 所有 Store 共享
-    this.sharedBm25Encoder = createBM25Encoder(this.memoryCfg.bm25, this.logger as StoreLogger);
-
     // 初始化 Kafka Metric Producer（异步，不阻塞构造）
     this.initKafkaMetricProducer(opts.kafka);
 
-    this.logger.info(`${TAG} Initialized: mode=${this.mode}, maxStores=${this.maxStores}, maxSkillStores=${this.maxSkillStores}, bm25=${this.sharedBm25Encoder ? "shared" : "disabled"}`);
+    this.logger.info(`${TAG} Initialized: backend=sqlite, maxStores=${this.maxStores}, maxSkillStores=${this.maxSkillStores}`);
   }
 
   /**
@@ -163,28 +140,15 @@ export class StorePool {
   }
 
   /**
-   * 获取指定 instanceId 对应的 Store 实例
-   *
-   * - standalone (sqlite): vdbConfig 可以为 null, 创建 SQLite Store
-   * - service (tcvdb): 根据 vdbConfig 创建 TCVDB Store
+   * 获取指定 instanceId 对应的 SQLite Store 实例 (池化复用)。
    */
-  async getStore(instanceId: string, vdbConfig: VdbConfig | null): Promise<PooledStore> {
+  async getStore(instanceId: string): Promise<PooledStore> {
     const now = Date.now();
-    const fingerprint = this.mode === "tcvdb" && vdbConfig
-      ? this.computeFingerprint(vdbConfig)
-      : `sqlite:${instanceId}`;
     const cached = this.pool.get(instanceId);
 
-    // 命中且配置未变
-    if (cached && cached.configFingerprint === fingerprint) {
+    if (cached) {
       cached.lastAccessedAt = now;
       return cached.pooledStore;
-    }
-
-    // 配置变了 → 关闭旧的
-    if (cached) {
-      this.logger.info(`${TAG} Config changed for ${instanceId}, recreating store`);
-      await this.closeEntry(instanceId, cached);
     }
 
     // LRU 淘汰
@@ -192,22 +156,15 @@ export class StorePool {
       await this.evictLru();
     }
 
-    // 创建新 Store
-    const pooledStore = this.mode === "tcvdb" && vdbConfig
-      ? this.createTcvdbStore(vdbConfig)
-      : this.createSqliteStore(instanceId);
+    const pooledStore = this.createSqliteStore(instanceId);
 
     this.pool.set(instanceId, {
       pooledStore,
-      configFingerprint: fingerprint,
       lastAccessedAt: now,
     });
 
-    const storeDesc = this.mode === "tcvdb" && vdbConfig
-      ? `${vdbConfig.url} / ${vdbConfig.database}`
-      : `sqlite @ ${this.getSqlitePath(instanceId)}`;
     this.logger.info(
-      `${TAG} Created ${this.mode} store for ${instanceId}: ${storeDesc} (pool size: ${this.pool.size})`,
+      `${TAG} Created sqlite store for ${instanceId}: ${this.getSqlitePath(instanceId)} (pool size: ${this.pool.size})`,
     );
 
     // 初始化 Store (建表/检查连接)
@@ -296,12 +253,13 @@ export class StorePool {
   has(instanceId: string): boolean { return this.pool.has(instanceId); }
 
   /**
-   * 获取指定 instanceId 的 Skill Store (TCVDB).
+   * 获取指定 instanceId 的 Skill Store (SQLite).
    *
-   * 与 getStore() 使用相同的 VDB 实例，只是不同的 Collection ({db}_skills)。
-   * Skill store 有独立缓存 (skillStoreCache)，不受 Memory store 池化管理影响。
+   * Skill 表 (skill_meta / skill_fts / skill_vec / task_*) 与 Memory 表共用
+   * getStore() 返回的同一个 SQLite 连接 —— 与 standalone 模式 (TdaiCore) 的
+   * 接线方式一致。Skill store 有独立缓存，不受 Memory store 池化淘汰影响。
    */
-  async getSkillStore(instanceId: string, vdbConfig: VdbConfig): Promise<ISkillStore> {
+  async getSkillStore(instanceId: string): Promise<ISkillStore> {
     const key = `skill:${instanceId}`;
     const cached = this.skillStoreCache.get(key);
     if (cached) {
@@ -314,56 +272,31 @@ export class StorePool {
       this.evictSkillStoreLru();
     }
 
-    const store = new TcvdbSkillStore({
-      url: vdbConfig.url,
-      username: vdbConfig.user,
-      apiKey: vdbConfig.apiKey,
-      database: vdbConfig.database,
-      embeddingModel: this.memoryCfg.tcvdb?.embeddingModel ?? "bge-large-zh",
-      timeout: this.memoryCfg.tcvdb?.timeout ?? 10000,
+    // 复用该实例的 SQLite 连接 (raw handle escape hatch, 见 VectorStore.getRawDb)
+    const pooled = await this.getStore(instanceId);
+    const carrier = pooled.store as unknown as {
+      getRawDb?: () => import("node:sqlite").DatabaseSync;
+      getEmbeddingDimensions?: () => number;
+    };
+    if (typeof carrier.getRawDb !== "function") {
+      throw new Error(`${TAG} getSkillStore: store for ${instanceId} does not expose getRawDb()`);
+    }
+
+    const store = new SqliteSkillStore({
+      db: carrier.getRawDb(),
+      dimensions: typeof carrier.getEmbeddingDimensions === "function"
+        ? carrier.getEmbeddingDimensions()
+        : (this.memoryCfg.embedding.dimensions ?? 0),
       logger: this.logger as StoreLogger,
-      bm25Encoder: this.sharedBm25Encoder,
     });
     store.init();
     this.skillStoreCache.set(key, store);
     this.skillStoreAccessTimes.set(key, Date.now());
-    this.logger.info(`${TAG} Created skill store for ${instanceId}: ${vdbConfig.url}/${vdbConfig.database} (cached: ${this.skillStoreCache.size})`);
+    this.logger.info(`${TAG} Created sqlite skill store for ${instanceId} (cached: ${this.skillStoreCache.size})`);
     return store;
   }
 
   private skillStoreCache = new Map<string, ISkillStore>();
-
-  // ════════════════════════════════════════════════════════
-  // Internal — TCVDB Store
-  // ════════════════════════════════════════════════════════
-
-  private createTcvdbStore(vdbConfig: VdbConfig): PooledStore {
-    // [DEBUG] 本地调试用: 公网 HTTPS 连接 VDB 时需要 CA 证书。
-    // 内网部署走 HTTP 80 端口无需此逻辑。
-    // 通过环境变量 VDB_CA_PEM_PATH 指定 PEM 文件路径。
-    const caPemPath = vdbConfig.url.startsWith("https://")
-      ? (process.env.VDB_CA_PEM_PATH || undefined)
-      : undefined;
-
-    const store = new TcvdbMemoryStore({
-      url: vdbConfig.url,
-      username: vdbConfig.user,
-      apiKey: vdbConfig.apiKey,
-      database: vdbConfig.database,
-      embeddingEnabled: this.memoryCfg.tcvdb?.embeddingEnabled,
-      embeddingModel: this.memoryCfg.tcvdb?.embeddingModel ?? "bge-large-zh",
-      timeout: this.memoryCfg.tcvdb?.timeout ?? 10000,
-      caPemPath,
-      logger: this.logger as StoreLogger,
-      bm25Encoder: this.sharedBm25Encoder ?? undefined,
-    });
-
-    return {
-      store,
-      embedding: new NoopEmbeddingService() as unknown as EmbeddingService,
-      bm25Encoder: this.sharedBm25Encoder,
-    };
-  }
 
   // ════════════════════════════════════════════════════════
   // Internal — SQLite Store
@@ -396,7 +329,6 @@ export class StorePool {
     return {
       store,
       embedding: (embeddingService ?? new NoopEmbeddingService()) as unknown as EmbeddingService,
-      bm25Encoder: this.sharedBm25Encoder,
     };
   }
 
@@ -415,10 +347,6 @@ export class StorePool {
   // ════════════════════════════════════════════════════════
   // Internal — Common
   // ════════════════════════════════════════════════════════
-
-  private computeFingerprint(cfg: VdbConfig): string {
-    return `tcvdb:${cfg.url}|${cfg.database}|${cfg.apiKey}`;
-  }
 
   private async closeEntry(instanceId: string, entry: PoolEntry): Promise<void> {
     // CR-5 mitigation: 立刻从 pool 移除 (新请求拿不到这个 entry, 会创建一个新 store),

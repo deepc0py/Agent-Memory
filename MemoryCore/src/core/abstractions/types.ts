@@ -8,31 +8,6 @@
  * their consumers in src/core/storage/types.ts and are re-used as-is.
  */
 
-import type { VdbConfig, CosConfig } from "../instance-config-provider.js";
-
-// ════════════════════════════════════════════════════════
-// IConfigSource — per-instance VDB + global COS config provider
-// ════════════════════════════════════════════════════════
-
-/**
- * Source of instance configuration (VDB connection per instanceId, COS
- * credentials globally). Implementations decide where the data comes from
- * (remote management plane, local file, env vars, in-memory mock).
- *
- * Default implementations read local environment/configuration.
- * Other deployments may provide their own remote configuration source.
- */
-export interface IConfigSource {
-  /** Fetch VDB connection info for a given instance. */
-  fetchVdb(instanceId: string): Promise<VdbConfig>;
-
-  /**
-   * Fetch global COS credentials. Returns null when the deployment does
-   * not use object storage (purely local persistence).
-   */
-  fetchCos(): Promise<CosConfig | null>;
-}
-
 // ════════════════════════════════════════════════════════
 // IQuotaReporter — outbound usage reporting
 // ════════════════════════════════════════════════════════
