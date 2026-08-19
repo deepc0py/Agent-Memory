@@ -1,4 +1,4 @@
-"""TencentDB Agent Memory v2 Python SDK — synchronous + asynchronous clients.
+"""Agent Memory v2 Python SDK — synchronous + asynchronous clients.
 
 Exposes the v2 data-plane API (14 routes) over a Bearer-token authenticated
 HTTP transport.
@@ -49,11 +49,11 @@ def _id_fields(
 # ---------------------------------------------------------------------------
 
 class MemoryClient:
-    """Synchronous client for the TencentDB Agent Memory v2 data-plane API.
+    """Synchronous client for the Agent Memory v2 data-plane API.
 
     Example::
 
-        from tencentdb_agent_memory import MemoryClient
+        from agent_memory import MemoryClient
 
         client = MemoryClient(
             endpoint="https://memory.example.com",
@@ -532,7 +532,7 @@ class MemoryClient:
 # ---------------------------------------------------------------------------
 
 class AsyncMemoryClient:
-    """Asynchronous client for the TencentDB Agent Memory v2 data-plane API.
+    """Asynchronous client for the Agent Memory v2 data-plane API.
 
     Same API surface as :class:`MemoryClient` but all methods are coroutines.
     """

@@ -1,5 +1,5 @@
 /**
- * @agent-memory/memory-sdk — TypeScript SDK for TencentDB Agent Memory v3 API.
+ * @agent-memory/memory-sdk — TypeScript SDK for Agent Memory v3 API.
  *
  * 顶级 export 直接来自 v3 严格 isolation 版本。老代码若之前从
  * `@agent-memory/memory-sdk/v3` 子路径导入，可以继续用（子路径

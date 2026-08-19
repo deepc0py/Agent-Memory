@@ -139,7 +139,7 @@ git config user.email "your-email@example.com"
 ## Security issues
 
 If you discover a security vulnerability, **do not** open a public issue.
-Please email [agentmemory@tencent.com](mailto:agentmemory@tencent.com); we'll
+Please open a private security advisory on [this fork's GitHub repository](https://github.com/deepc0py/Agent-Memory/security/advisories); we'll
 respond promptly.
 
 ## License

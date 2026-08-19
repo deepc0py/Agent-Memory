@@ -2,7 +2,7 @@
 
 > 创建: 2026-05-17 | 状态: 开发中
 > 插件 ID: `agent-memory-client`
-> 显示名称: Memory TencentDB (Client)
+> 显示名称: Agent Memory (Client)
 
 ## 1. 背景
 

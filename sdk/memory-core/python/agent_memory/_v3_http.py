@@ -36,11 +36,7 @@ def _validate_transport_options(
 
 
 def _decode_response(resp: httpx.Response) -> dict:
-    header_request_id = (
-        resp.headers.get("x-qcloud-transaction-id")
-        or resp.headers.get("x-trace-id")
-        or ""
-    )
+    header_request_id = resp.headers.get("x-trace-id") or ""
     try:
         envelope = resp.json()
     except ValueError as exc:

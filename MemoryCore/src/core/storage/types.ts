@@ -89,7 +89,6 @@ export interface ListResult {
  *
  * Implementations:
  * - `LocalStorageBackend` (local-backend.ts) — local filesystem, for dev/free mode
- * - `CosStorageBackend`  (cos-backend.ts)   — Tencent Cloud COS, for production
  *
  * All methods are async. Errors are thrown as exceptions (unlike IMemoryStore
  * which swallows errors); callers should handle appropriately.

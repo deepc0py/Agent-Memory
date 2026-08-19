@@ -1,17 +1,17 @@
-# tencentdb-agent-memory-sdk-python
+# agent-memory-sdk
 
 **Agent Memory** 的 Python SDK，同时支持 v2 和 v3 API。
 
 提供同步客户端（`MemoryClient`）和异步客户端（`AsyncMemoryClient`）。
 
-> **发布包名**：`tencentdb-agent-memory-sdk-python`（PyPI / `pip install`）
+> **发布包名**：`agent-memory-sdk`（PyPI / `pip install`）
 > **导入路径**：`agent_memory`（Python 模块）
 
 ## 安装
 
 ```bash
 # 从 PyPI 安装（发布后）
-pip install tencentdb-agent-memory-sdk-python
+pip install agent-memory-sdk
 
 # 从本地 .whl 安装
 pip install ./agent_memory_sdk_python-0.1.0-py3-none-any.whl

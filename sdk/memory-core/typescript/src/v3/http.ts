@@ -79,7 +79,6 @@ export class V3HttpTransport {
       const response = await fetch(url, fetchOptions as RequestInit);
       const responseText = await response.text().catch(() => "");
       const headerRequestId =
-        response.headers.get("x-qcloud-transaction-id") ??
         response.headers.get("x-trace-id") ??
         "";
 

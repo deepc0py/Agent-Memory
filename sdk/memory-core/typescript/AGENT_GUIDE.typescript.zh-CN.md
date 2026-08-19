@@ -1,6 +1,6 @@
 # Agent 接入指南（TypeScript）
 
-本文讲怎么把 `@tencentdb-agent-memory/memory-sdk-ts` 接到一个 AI Agent 里。新接入推荐使用 v3 严格 isolation 客户端（`@tencentdb-agent-memory/memory-sdk-ts/v3`）；v2 兼容客户端仍从包根入口导出。SDK API 速查见 [`README.md`](./README.md)，本文讲**怎么把它们组装成一套长期记忆**。
+本文讲怎么把 `@agent-memory/memory-sdk` 接到一个 AI Agent 里。新接入推荐使用 v3 严格 isolation 客户端（`@agent-memory/memory-sdk/v3`）；v2 兼容客户端仍从包根入口导出。SDK API 速查见 [`README.md`](./README.md)，本文讲**怎么把它们组装成一套长期记忆**。
 
 ---
 
@@ -19,7 +19,7 @@
 ## 0. 初始化
 
 ```typescript
-import { MemoryClient } from "@tencentdb-agent-memory/memory-sdk-ts/v3";
+import { MemoryClient } from "@agent-memory/memory-sdk/v3";
 
 const client = new MemoryClient({
   endpoint: "https://your-memory-gateway",
@@ -185,7 +185,7 @@ async function capture(client: MemoryClient, ctx: {
 非零 code 抛 `TDAMError`：
 
 ```typescript
-import { TDAMError } from "@tencentdb-agent-memory/memory-sdk-ts";
+import { TDAMError } from "@agent-memory/memory-sdk";
 
 try {
   await client.readFile("scene_blocks/x.md");
@@ -217,7 +217,7 @@ try {
 上面讲的都是 `MemoryClient`（数据面：读写记忆）。如果你还需要**管理** Knowledge 知识源（wiki / code-graph）的元数据、或管理 user/team/agent/task/asset，用 `MetadataClient`：
 
 ```typescript
-import { MetadataClient } from "@tencentdb-agent-memory/memory-sdk-ts";
+import { MetadataClient } from "@agent-memory/memory-sdk";
 
 const meta = new MetadataClient({
   endpoint: "http://127.0.0.1:8420",

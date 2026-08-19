@@ -1,4 +1,4 @@
-"""TencentDB Agent Memory v3 Skill SDK — 15 ``/v3/skill/*`` endpoints:
+"""Agent Memory v3 Skill SDK — 15 ``/v3/skill/*`` endpoints:
 ``create / update / patch / delete / get / list / search / versions
 / files/write / files/remove / files/read / listing / extract
 / conversation/add / conversation/force-archive``.
@@ -12,7 +12,7 @@ constructor defaults or per-call overrides. ``extract`` is the exception:
 ``team_id`` / ``agent_id`` / ``user_id`` are required by the server contract
 and are validated locally before a request is sent.
 
->>> from tencentdb_agent_memory.v3 import SkillClient
+>>> from agent_memory.v3 import SkillClient
 >>> skills = SkillClient(
 ...     endpoint="https://memory.example.com",
 ...     api_key="sk-...",

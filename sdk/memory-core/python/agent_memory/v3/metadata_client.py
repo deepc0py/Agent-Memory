@@ -1,4 +1,4 @@
-"""TencentDB Agent Memory v3 Python SDK — 管理面客户端（MetadataClient）。
+"""Agent Memory v3 Python SDK — 管理面客户端（MetadataClient）。
 
 与 ``v3.client.MemoryClient``（数据面，严格 isolation L0–L3）的区别
 ------------------------------------------------------------------
@@ -14,7 +14,7 @@
 - ``/v3/meta/*`` 公开接口 54 条（与 Panel Control ``META_ACTIONS`` 对齐，含 ``user-key/*``）
 - ``/v3/knowledge/*`` Knowledge 实体 CRUD 5 条（非 meta 前缀，保留兼容）
 
->>> from tencentdb_agent_memory.v3 import MetadataClient
+>>> from agent_memory.v3 import MetadataClient
 >>> meta = MetadataClient(
 ...     endpoint="http://127.0.0.1:8420",
 ...     api_key="verify-token",

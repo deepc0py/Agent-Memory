@@ -1,4 +1,4 @@
-"""TencentDB Agent Memory SDK error types."""
+"""Agent Memory SDK error types."""
 
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
  * Memory Store Abstraction Layer — Core Types & Interfaces.
  *
  * This module defines the storage contracts that all backend implementations
- * (SQLite local, Tencent Cloud VectorDB, etc.) must satisfy.
+ * (SQLite local, or a remote vector store) must satisfy.
  *
  * Design principles:
  * 1. **Backend-agnostic**: Upper-layer modules (hooks, tools, pipeline, record)

@@ -1,5 +1,5 @@
 /**
- * Low-level HTTP transport for the TencentDB Agent Memory v2 API.
+ * Low-level HTTP transport for the Agent Memory v2 API.
  *
  * - Auth: `Authorization: Bearer {apiKey}` + `x-tdai-service-id` + optional `x-tdai-user-key`
  * - Envelope unwrap: `code === 0` → return `data`; else throw `TDAMError`
@@ -87,7 +87,7 @@ export class HttpTransport {
 
       if (envelope.code !== 0) {
         const reqId =
-          resp.headers.get("x-qcloud-transaction-id") ?? envelope.request_id ?? "";
+          envelope.request_id ?? "";
         const details =
           envelope.data && typeof envelope.data === "object"
             ? (envelope.data as Record<string, unknown>)

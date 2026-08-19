@@ -137,7 +137,7 @@ git config user.email "your-email@example.com"
 ## 安全问题
 
 如果你发现安全漏洞，**不要**开公开 Issue。请邮件到
-[agentmemory@tencent.com](mailto:agentmemory@tencent.com) 私下报告，
+在 [本仓库的 GitHub Security Advisories](https://github.com/deepc0py/Agent-Memory/security/advisories) 私下报告，
 我们会尽快处理。
 
 ## 许可证

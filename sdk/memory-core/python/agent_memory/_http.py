@@ -1,4 +1,4 @@
-"""Low-level HTTP transport for the TencentDB Agent Memory v2 API.
+"""Low-level HTTP transport for the Agent Memory v2 API.
 
 Provides Bearer-token authentication, response-envelope unwrapping
 (``code == 0`` → ``data``; otherwise raise ``TDAMError``), and trace-id
@@ -89,7 +89,7 @@ class HttpStub(Stub):
         resp.raise_for_status()
         data = resp.json()
         if data.get("code") != 0:
-            req_id = resp.headers.get("x-qcloud-transaction-id", data.get("request_id", ""))
+            req_id = data.get("request_id", "")
             payload = data.get("data")
             details = payload if isinstance(payload, dict) else None
             raise TDAMError(
@@ -149,7 +149,7 @@ class AsyncHttpStub:
         resp.raise_for_status()
         data = resp.json()
         if data.get("code") != 0:
-            req_id = resp.headers.get("x-qcloud-transaction-id", data.get("request_id", ""))
+            req_id = data.get("request_id", "")
             payload = data.get("data")
             details = payload if isinstance(payload, dict) else None
             raise TDAMError(
