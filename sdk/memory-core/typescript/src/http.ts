@@ -5,7 +5,8 @@
  * - Envelope unwrap: `code === 0` → return `data`; else throw `TDAMError`
  * - trace_id: extracted from `x-trace-id` response header
  * - Zero runtime dependencies — uses native `fetch`.
- * - TLS: `rejectUnauthorized` defaults to `false` (self-signed cert friendly).
+ * - TLS: certificates are verified by default. Opt out per-client with
+ *   `rejectUnauthorized: false` (self-signed cert environments only).
  */
 
 import { TDAMError } from "./errors.js";
@@ -20,7 +21,11 @@ export interface HttpTransportOptions {
   /** 用户 API 密钥（x-tdai-user-key）；user/create、user/delete 须 system_admin key。 */
   userKey?: string;
   timeout?: number;
-  /** Whether to reject self-signed / invalid TLS certs. Default: false. */
+  /**
+   * Whether to reject self-signed / invalid TLS certs. Default: true.
+   * Set to false only for trusted self-signed environments; it disables
+   * certificate verification for this client's requests.
+   */
   rejectUnauthorized?: boolean;
 }
 
@@ -42,23 +47,16 @@ export class HttpTransport {
       this.headers["x-tdai-user-key"] = opts.userKey;
     }
 
-    // When rejectUnauthorized=false (default), create an undici Agent that
-    // skips TLS certificate validation. This mirrors the Python SDK's
-    // `verify=False` default for self-signed cert environments.
-    if (opts.rejectUnauthorized !== true) {
-      try {
-        // Node 18+ bundles undici; dynamic import to keep zero-dep for bundlers
-        const { Agent } = require("undici");
-        this.dispatcher = new Agent({
-          connect: { rejectUnauthorized: false },
-        });
-      } catch {
-        // If undici is not available (browser/edge runtime), fall back to
-        // process.env which only works in Node.js.
-        if (typeof process !== "undefined") {
-          process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-        }
-      }
+    // Opt-in only: when the caller explicitly passes rejectUnauthorized=false,
+    // use an undici Agent that skips certificate validation for THIS client.
+    // We never touch NODE_TLS_REJECT_UNAUTHORIZED — that is process-global and
+    // would silently disable TLS verification for every other client in the
+    // host application.
+    if (opts.rejectUnauthorized === false) {
+      const { Agent } = require("undici");
+      this.dispatcher = new Agent({
+        connect: { rejectUnauthorized: false },
+      });
     }
   }
 

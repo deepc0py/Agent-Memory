@@ -27,7 +27,6 @@ import { parseConfig } from "./src/config.js";
 import type { MemoryTdaiConfig } from "./src/config.js";
 import { executeReadFile, READ_FILE_TOOL_SCHEMA, READ_FILE_TOOL_NAME, READ_FILE_TOOL_DESCRIPTION } from "./src/core/tools/read-file.js";
 import { LocalStorageBackend } from "./src/core/storage/local-backend.js";
-import { StaticCredentialProvider } from "./src/core/storage/credential-provider.js";
 import type { IStorageBackend } from "./src/core/storage/types.js";
 import { registerOffload } from "./src/offload/index.js";
 import { registerOffloadClient } from "./src/offload-client/index.js";
@@ -178,7 +177,7 @@ export default function register(api: OpenClawPluginApi) {
   const rawPluginConfigForMode = api.pluginConfig as Record<string, unknown> | undefined;
   const adapterMode = resolveOpenClawAdapterMode(rawPluginConfigForMode);
   if (adapterMode === "client") {
-    api.logger.info?.(`${TAG} mode=client: delegating to memory-tencentdb-client adapter`);
+    api.logger.info?.(`${TAG} mode=client: delegating to agent-memory client adapter`);
     return registerClientOpenClawPlugin(api as any);
   }
 

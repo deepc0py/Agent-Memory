@@ -20,7 +20,7 @@ import type { Logger } from "../types.js";
 // ============================
 
 export interface OpenAIEmbeddingConfig {
-  /** Provider identifier — any value other than "local" (e.g. "openai", "deepseek", "azure", "qclaw") */
+  /** Provider identifier — any value other than "local" (e.g. "openai", "deepseek", "azure", "proxy") */
   provider: string;
   /** API base URL (required — must be specified by user, e.g. "https://api.openai.com/v1") */
   baseUrl: string;
@@ -37,7 +37,7 @@ export interface OpenAIEmbeddingConfig {
    * unknown `dimensions` parameters with HTTP 400; set this to `false` for those.
    */
   sendDimensions?: boolean;
-  /** Local proxy URL (only for provider="qclaw") — requests are forwarded through this proxy with Remote-URL header */
+  /** Local proxy URL (only for provider="proxy") — requests are forwarded through this proxy with Remote-URL header */
   proxyUrl?: string;
   /** Max input text length in characters before truncation (default: 5000). */
   maxInputChars?: number;
@@ -503,7 +503,7 @@ export class OpenAIEmbeddingService implements EmbeddingService {
     }
 
     // Determine fetch URL and headers based on proxy mode
-    const useProxy = this.providerName === "qclaw" && !!this.proxyUrl;
+    const useProxy = this.providerName === "proxy" && !!this.proxyUrl;
     const fetchUrl = useProxy ? this.proxyUrl! : `${this.baseUrl}/embeddings`;
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -512,7 +512,7 @@ export class OpenAIEmbeddingService implements EmbeddingService {
     if (useProxy) {
       headers["Remote-URL"] = `${this.baseUrl}/embeddings`;
       this.logger?.debug?.(
-        `${TAG} [qclaw-proxy] Forwarding embedding request via proxy: ${fetchUrl}, Remote-URL: ${headers["Remote-URL"]}`,
+        `${TAG} [proxy] Forwarding embedding request via proxy: ${fetchUrl}, Remote-URL: ${headers["Remote-URL"]}`,
       );
     }
 

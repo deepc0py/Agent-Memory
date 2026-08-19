@@ -831,18 +831,7 @@ export class TdaiCore {
     try {
       // Build the env probe — describes ambient capabilities to the resolver
       // so it can downgrade with proper warn lines (M0 §0.3).
-      const tcvdbHasCreds = !!(
-        this.cfg.tcvdb?.url && this.cfg.tcvdb?.apiKey && this.cfg.tcvdb?.database
-      );
-      const cosHasCreds = !!(
-        this.cfg.cos?.secretId &&
-        this.cfg.cos?.secretKey &&
-        this.cfg.cos?.bucket
-      );
       const probe: SkillEnvProbe = {
-        outerStoreBackend: this.cfg.storeBackend,
-        hasTcvdbCredentials: tcvdbHasCreds,
-        hasCosCredentials: cosHasCreds,
         embeddingAvailable:
           this.cfg.embedding.enabled && (this.cfg.embedding.dimensions ?? 0) > 0,
         llmRunnerAvailable:

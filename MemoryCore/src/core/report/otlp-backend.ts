@@ -493,7 +493,7 @@ export class OtlpTraceMiddleware implements ITraceMiddleware {
     // 提取业务属性
     const instanceId = (req.headers["x-tdai-service-id"] ?? req.headers["x-instance-id"] ?? "") as string;
     if (instanceId) span.setAttribute("instance_id", instanceId);
-    const reqId = (req.headers["x-qcloud-transaction-id"] ?? req.headers["x-request-id"] ?? "") as string;
+    const reqId = (req.headers["x-request-id"] ?? "") as string;
     if (reqId) span.setAttribute("req_id", reqId);
 
     const spanContext = _runtime.trace.setSpan(parentContext, span);

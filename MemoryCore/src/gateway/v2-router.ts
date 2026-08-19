@@ -319,11 +319,11 @@ export function makeRequestId(): string {
   return `req-${randomUUID().replace(/-/g, "").slice(0, 16)}`;
 }
 
-/** 优先使用上游 x-request-id / x-qcloud-transaction-id，否则本地生成。 */
+/** 优先使用上游 x-request-id，否则本地生成。 */
 export function resolveRequestId(
   headers: Record<string, string | string[] | undefined>,
 ): string {
-  const raw = headers["x-qcloud-transaction-id"] ?? headers["x-request-id"];
+  const raw = headers["x-request-id"];
   const id = Array.isArray(raw) ? raw[0] : raw;
   if (typeof id === "string" && id.trim()) return id.trim();
   return makeRequestId();

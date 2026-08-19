@@ -11,7 +11,7 @@ import path from "node:path";
 import { getEnv } from "./env.js";
 import JSON5 from "json5";
 
-const PLUGIN_ID = "memory-tencentdb";
+const PLUGIN_ID = "agent-memory";
 
 /**
  * Minimum host version at which `hooks.allowConversationAccess` is both
@@ -189,7 +189,7 @@ export function ensurePluginHookPolicy(params: {
   if (params.runtimeConfig?.mutateConfigFile) {
     logger.info(`${TAG} Missing allowConversationAccess, patching via SDK...`);
     params.runtimeConfig.mutateConfigFile({
-      afterWrite: { mode: "restart", reason: "memory-tencentdb hook policy auto-patch" },
+      afterWrite: { mode: "restart", reason: "agent-memory hook policy auto-patch" },
       mutate: (draft: any) => {
         if (!draft.plugins) draft.plugins = {};
         if (!draft.plugins.entries) draft.plugins.entries = {};

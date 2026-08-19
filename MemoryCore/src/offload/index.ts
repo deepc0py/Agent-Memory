@@ -5,7 +5,7 @@
  * from the main plugin index.ts.
  *
  * This module is the merged equivalent of the standalone context-offload-plugin's index.js,
- * adapted to co-exist with the memory-tencentdb plugin.
+ * adapted to co-exist with the agent-memory plugin.
  */
 import { OffloadStateManager } from "./state-manager.js";
 import { createAfterToolCallHandler } from "./hooks/after-tool-call.js";
@@ -1191,7 +1191,7 @@ export function registerOffload(api: any, offloadConfig: OffloadConfig): void {
   // L1/L1.5/L2 still run async but L3 is disabled.
   if (offloadConfig.mode === "collect") {
     const _configSlotCE = (api.config as any)?.plugins?.slots?.contextEngine;
-    if (_configSlotCE === "memory-tencentdb") {
+    if (_configSlotCE === "agent-memory" || _configSlotCE === "memory-tencentdb") {
       logger.warn(`[context-offload] Mode "collect" but slots.contextEngine="${_configSlotCE}". Context Engine will NOT be registered in collect mode - consider removing the slot or switching to mode "backend".`);
     }
     logger.info(`[context-offload] Mode "collect": L3 disabled, context engine NOT registered (using legacy compaction). L1/L1.5/L2 active.`);
@@ -1225,9 +1225,12 @@ export function registerOffload(api: any, offloadConfig: OffloadConfig): void {
     // If the slot is configured for another engine (e.g. "legacy"), we must NOT
     // register — even if api.registerContextEngine() would return ok:true,
     // the framework won't actually call our assemble(), causing L1.5 to never settle.
-    const CE_PLUGIN_ID = "memory-tencentdb";
+    const CE_PLUGIN_ID = "agent-memory";
+    // "memory-tencentdb" is the pre-rename plugin id; still accepted so
+    // existing openclaw configs keep working without an edit.
+    const CE_PLUGIN_ID_LEGACY = "memory-tencentdb";
     const configSlotCE = (api.config as any)?.plugins?.slots?.contextEngine;
-    if (configSlotCE !== CE_PLUGIN_ID) {
+    if (configSlotCE !== CE_PLUGIN_ID && configSlotCE !== CE_PLUGIN_ID_LEGACY) {
       logger.warn(`[context-offload] Config plugins.slots.contextEngine="${configSlotCE ?? "(not set)"}" (expected "${CE_PLUGIN_ID}"). Context engine slot not assigned to this plugin - ALL offload functions disabled.`);
       _contextEngineRejected = true;
       return;

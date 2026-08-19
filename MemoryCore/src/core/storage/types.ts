@@ -96,7 +96,7 @@ export interface ListResult {
  */
 export interface IStorageBackend {
   /** Storage backend identifier for logging/diagnostics. */
-  readonly type: "local" | "cos";
+  readonly type: "local";
 
   /**
    * Write an object (create or overwrite).
@@ -161,46 +161,6 @@ export interface IStorageBackend {
 // Credential Types (for COS backend)
 // ============================
 
-/** COS access credentials obtained from a configured credential source. */
-export interface CosCredential {
-  /** SecretId (AK) — identifies the caller. */
-  secretId: string;
-  /** SecretKey (SK) — used by COS SDK to sign requests. */
-  secretKey: string;
-  /** Session token for STS temporary credentials (future). */
-  token?: string;
-  /** COS bucket name, e.g. "tdai-memory-data-1234567890". */
-  bucket: string;
-  /** COS region, e.g. "ap-guangzhou". */
-  region: string;
-  /** Key path prefix for this instance, e.g. "tenant_alice/space_001/". */
-  prefix: string;
-  /** Credential expiration timestamp in ms (undefined = never expires). */
-  expiresAt?: number;
-}
-
-/**
- * Credential provider abstraction — decouples COS credential sourcing
- * from the storage backend. Supports caching and auto-refresh.
- *
- * Implementations:
- * - MockCredentialProvider  — local dev / testing
- * - ConfigCredentialProvider — reads from config file
- * - custom credential provider — calls a deployment-specific credential source
- */
-export interface ICredentialProvider {
-  /**
-   * Get current valid COS credentials (may return cached).
-   * Automatically refreshes if cache is expired.
-   */
-  getCosCredential(): Promise<CosCredential>;
-
-  /**
-   * Force invalidate cached credentials.
-   * Call this when COS returns 403 (credential rejected).
-   */
-  invalidate(): void;
-}
 
 // ============================
 // Storage Configuration
@@ -208,14 +168,13 @@ export interface ICredentialProvider {
 
 /** Configuration for creating a storage backend. */
 export interface StorageBackendConfig {
-  /** Backend type: "local" for dev, "cos" for production. */
-  type: "local" | "cos";
+  /** Backend type. */
+  type: "local";
 
   /** Local backend: root directory for file storage. */
   localRootDir?: string;
 
   /** COS backend: credential provider instance. */
-  credentialProvider?: ICredentialProvider;
 }
 
 /** Minimal logger interface for storage operations. */

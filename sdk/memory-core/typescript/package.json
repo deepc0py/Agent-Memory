@@ -1,7 +1,7 @@
 {
-  "name": "@tencentdb-agent-memory/memory-sdk-ts-v2",
+  "name": "@agent-memory/memory-sdk",
   "version": "1.0.1-beta.1",
-  "description": "TypeScript SDK for TencentDB Agent Memory (v3 strict-isolation API + /v3/skill/*)",
+  "description": "TypeScript SDK for Agent Memory (v3 strict-isolation API + /v3/skill/*)",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,10 +23,16 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "files": ["dist/", "src/", "README.md"],
+  "files": [
+    "dist/",
+    "src/",
+    "README.md"
+  ],
   "license": "MIT",
-  "author": "TencentDB Agent Memory Team",
-  "engines": { "node": ">=18.0.0" },
+  "author": "Agent Memory contributors",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.5.0",

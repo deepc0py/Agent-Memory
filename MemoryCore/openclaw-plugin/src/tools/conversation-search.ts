@@ -2,7 +2,7 @@
  * tdai_conversation_search tool — delegates to v3 SDK searchConversation.
  */
 
-import type { MemoryClient } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+import type { MemoryClient } from "@agent-memory/memory-sdk";
 
 interface Logger {
   debug?: (msg: string) => void;

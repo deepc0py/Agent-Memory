@@ -29,30 +29,21 @@ export type { TdaiCoreOptions } from "./tdai-core.js";
 export { StorePool } from "./store/store-pool.js";
 export type { PooledStore, StorePoolOptions } from "./store/store-pool.js";
 
-// Storage backend (unified file/object abstraction).
-// Optional remote object storage backends are loaded dynamically by
-// createStorageBackend and are not re-exported from core.
+// Storage backend (local filesystem abstraction).
 export {
   LocalStorageBackend,
   StoragePaths,
   StorageAdapter,
   createStorageBackend,
   createLocalStorageBackend,
-  MockCredentialProvider,
-  StaticCredentialProvider,
-  CachedCredentialProvider,
-  PrefixedCredentialProvider,
-  parseCosUrl,
 } from "./storage/index.js";
 export type {
   IStorageBackend,
-  ICredentialProvider,
   StorageBackendConfig,
   StorageObject,
   PutObjectOptions,
   ListObjectsOptions,
   ListResult,
   ListEntry,
-  CosCredential,
   StorageLogger,
 } from "./storage/index.js";

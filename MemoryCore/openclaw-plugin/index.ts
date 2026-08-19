@@ -1,21 +1,19 @@
 /**
- * memory-tencentdb-client — OpenClaw 记忆插件（v3 客户端）
+ * agent-memory-client — OpenClaw 记忆插件（v3 客户端）
  *
- * 通过 @tencentdb-agent-memory/memory-sdk-ts-v2 连接远端 Memory Gateway，
+ * 通过 @agent-memory/memory-sdk 连接远端 Memory Gateway，
  * 使用 /v3/* API 与强制 team/agent/user isolation，
  * 提供四层记忆的自动捕获、召回和工具调用能力。
  *
- * COS 读文件旁路：createMemoryFileReader（/v2/cos/secret + STS），工具 tdai_read_file。
- * 本插件不包含任何数据处理逻辑（无 VDB/Embedding/Pipeline），也不含 Offload；
+ * 本插件不包含任何数据处理逻辑（无 Embedding/Pipeline），也不含 Offload；
  * 所有记忆操作委托给远端 Gateway。
  */
 
-import { MemoryClient, createMemoryFileReader } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+import { MemoryClient } from "@agent-memory/memory-sdk";
 import { performRecall } from "./src/hooks/recall.js";
 import { performCapture } from "./src/hooks/capture.js";
 import { handleMemorySearch } from "./src/tools/memory-search.js";
 import { handleConversationSearch } from "./src/tools/conversation-search.js";
-import { handleReadCos } from "./src/tools/read-file.js";
 
 const TAG = "[memory-client]";
 
@@ -76,22 +74,14 @@ export default function register(api: any) {
     rejectUnauthorized,
   });
 
-  // COS STS 旁路；无独立配置块。
-  // STS 凭证仍走 POST /v2/cos/secret，鉴权复用 server.apiKey / instanceId。
-  const fileReader = createMemoryFileReader({
-    endpoint: serverUrl,
-    apiKey,
-    serviceId: instanceId,
-  });
-
   api.logger.info?.(
     `${TAG} Initialized: server=${serverUrl}, instance=${instanceId}, ` +
     `isolation(team=${teamId},agent=${agentId},user=${userId}), ` +
     `recall(persona=${includePersona},sceneNav=${includeSceneNav},max=${recallMaxResults}), ` +
-    `capture=${captureEnabled}, cosRead=on, rejectUnauthorized=${rejectUnauthorized}`,
+    `capture=${captureEnabled}, rejectUnauthorized=${rejectUnauthorized}`,
   );
 
-  // ── Register Tools (same pattern as extensions/memory-tencentdb/index.ts) ──
+  // ── Register Tools ──
 
   api.registerTool(
     {
@@ -138,33 +128,8 @@ export default function register(api: any) {
     { name: "tdai_conversation_search" },
   );
 
-  api.registerTool(
-    {
-      name: "tdai_read_file",
-      label: "Read Memory File",
-      description:
-        "Read a memory pipeline file from object storage by relative path " +
-        "(e.g. Scene Navigation paths like 'scene_blocks/xxx.md', or 'persona.md'). " +
-        "Uses STS credentials from the Memory Gateway.",
-      parameters: {
-        type: "object",
-        properties: {
-          path: {
-            type: "string",
-            description:
-              "Full relative storage key (e.g. 'scene_blocks/travel-plan.md' or 'persona.md').",
-          },
-        },
-        required: ["path"],
-      },
-      async execute(_toolCallId: string, params: Record<string, unknown>) {
-        return handleReadCos(fileReader, params as any, api.logger);
-      },
-    },
-    { name: "tdai_read_file" },
-  );
 
-  // ── Register Hooks (api.on pattern, same as memory-tencentdb) ──
+  // ── Register Hooks (api.on pattern) ──
 
   // Per-session caches:
   //   - pendingOriginalPrompts: clean user prompt + messageCount captured at

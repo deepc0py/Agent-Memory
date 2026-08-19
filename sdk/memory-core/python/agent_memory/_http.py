@@ -51,6 +51,9 @@ class HttpStub(Stub):
     user_key : str | None
         Optional user API key sent via ``x-tdai-user-key`` header
         (system_admin endpoints such as user/create need it).
+    verify : bool
+        Whether to verify the server's TLS certificate. Defaults to ``True``;
+        set it to ``False`` only for trusted self-signed environments.
     """
 
     def __init__(
@@ -59,7 +62,7 @@ class HttpStub(Stub):
         api_key: str,
         service_id: str,
         timeout: float = 30,
-        verify: bool = False,
+        verify: bool = True,
         user_key: Optional[str] = None,
         client: Optional[httpx.Client] = None,
     ) -> None:
@@ -119,7 +122,7 @@ class AsyncHttpStub:
         api_key: str,
         service_id: str,
         timeout: float = 30,
-        verify: bool = False,
+        verify: bool = True,
         user_key: Optional[str] = None,
         client: Optional[httpx.AsyncClient] = None,
     ) -> None:

@@ -312,7 +312,7 @@ async function _doInitStores(
       throw new Error(`${TAG} VectorStore is in degraded mode — refusing to proceed without functional store`);
     } else {
       logger.debug?.(
-        `${TAG} Store initialized: backend=${cfg.storeBackend}, provider=${cfg.embedding.provider}`,
+        `${TAG} Store initialized: backend=sqlite, provider=${cfg.embedding.provider}`,
       );
       needsReindex = initResult.needsReindex;
       reindexReason = initResult.reason;

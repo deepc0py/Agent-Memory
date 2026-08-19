@@ -229,11 +229,12 @@ async function performAutoRecallCore(params: {
   try {
     const sceneIndex = await readSceneIndex(profileDataDir, profileStorage);
     if (sceneIndex.length > 0) {
-      const useCos = profileStorage?.type === "cos";
-      sceneNavigation = generateSceneNavigation(sceneIndex, profileDataDir, useCos);
+      // Storage is a local filesystem backend, so scene blocks are reachable
+      // by absolute path with a plain read — no storage tool indirection.
+      sceneNavigation = generateSceneNavigation(sceneIndex, profileDataDir, false);
       logger?.debug?.(
         `${TAG} Scene navigation generated: ${sceneIndex.length} scenes ` +
-        `(scope=${profileScope}, useCos=${useCos})`,
+        `(scope=${profileScope})`,
       );
     }
   } catch {

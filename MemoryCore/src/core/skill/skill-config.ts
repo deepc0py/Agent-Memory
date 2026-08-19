@@ -9,8 +9,8 @@
  * - Resolution is deterministic given input + probe; no env reads.
  *
  * Defaults (when input.enabled=true and field is unspecified):
- * - storeBackend: inherit probe.outerStoreBackend, fallback "sqlite"
- * - contentBackend: auto-probe: cos if hasCosCredentials else local
+ * - storeBackend: "sqlite"
+ * - contentBackend: "local"
  * - routing.mode: "bm25"
  * - routing.hybridAlpha: 0.3
  * - routing.searchTopK: 20
@@ -55,15 +55,10 @@ function validPositiveInteger(
   return fallback;
 }
 
-/**
- * @param strictMode — when true, COS/contentBackend degradations throw instead of silently
- *   falling back to local. Use in service mode where COS is always required.
- */
 export function resolveSkillConfig(
   input: SkillConfigInput | undefined,
   probe: SkillEnvProbe,
   logger: ResolverLogger,
-  strictMode = false,
 ): ResolvedSkillConfig | null {
   if (!input?.enabled) {
     return null;
@@ -71,55 +66,10 @@ export function resolveSkillConfig(
 
   const degradations: SkillDegradation[] = [];
 
-  // --------------- store ---------------
-  const requestedStore =
-    input.storeBackend ?? probe.outerStoreBackend ?? "sqlite";
-  let storeBackend: "sqlite" | "tcvdb" = requestedStore;
-  if (storeBackend === "tcvdb" && !probe.hasTcvdbCredentials) {
-    degradations.push({
-      field: "storeBackend",
-      from: "tcvdb",
-      to: "sqlite",
-      reason: "TCVDB credentials missing (url / apiKey / database)",
-      level: "warn",
-    });
-    logger.warn(
-      `${TAG} storeBackend=tcvdb requested but credentials missing — degrading to sqlite`,
-    );
-    storeBackend = "sqlite";
-  }
-
-  // --------------- content ---------------
-  const explicitContent = input.contentBackend;
-  let contentBackend: "local" | "cos";
-  if (explicitContent === "cos") {
-    if (probe.hasCosCredentials) {
-      contentBackend = "cos";
-    } else if (strictMode) {
-      throw new SkillCoreError(
-        "SKILL_COS_REQUIRED",
-        "contentBackend=cos required but COS credentials missing (secretId / secretKey / bucket). " +
-          "Verify Shark COS config or cos.env in service mode — refusing to silently fall back to local fs.",
-      );
-    } else {
-      degradations.push({
-        field: "contentBackend",
-        from: "cos",
-        to: "local",
-        reason: "COS credentials missing (secretId / secretKey / bucket)",
-        level: "info",
-      });
-      logger.info(
-        `${TAG} contentBackend=cos requested but credentials missing — degrading to local fs`,
-      );
-      contentBackend = "local";
-    }
-  } else if (explicitContent === "local") {
-    contentBackend = "local";
-  } else {
-    // auto-probe: prefer COS when available
-    contentBackend = probe.hasCosCredentials ? "cos" : "local";
-  }
+  // Storage is local-only: SQLite for skill metadata/index, local filesystem
+  // for skill content and resources.
+  const storeBackend = "sqlite" as const;
+  const contentBackend = "local" as const;
 
   // --------------- routing ---------------
   const requestedMode = input.routing?.mode ?? "bm25";

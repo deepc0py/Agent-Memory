@@ -7,9 +7,9 @@
 #
 # 对齐说明：
 #   - 插件目录：MemoryCore/openclaw-plugin/（扁平，仅 v3；无 v2 客户端并存）
-#   - 插件 ID ：memory-tencentdb-client（与历史 ID 一致；语义已是 /v3 + isolation）
-#   - SDK     ：npm @tencentdb-agent-memory/memory-sdk-ts-v2@1.0.0-beta.2
-#               https://www.npmjs.com/package/@tencentdb-agent-memory/memory-sdk-ts-v2/v/1.0.0-beta.2
+#   - 插件 ID ：agent-memory-client（与历史 ID 一致；语义已是 /v3 + isolation）
+#   - SDK     ：npm @agent-memory/memory-sdk@1.0.0-beta.2
+#               https://www.npmjs.com/package/@agent-memory/memory-sdk/v/1.0.0-beta.2
 #               （插件 npm install 拉取；不以仓库 file: 本地 SDK 为交付路径）
 #   - 数据面  ：v3 MemoryClient → /v3/*；COS 读文件旁路 tdai_read_cos（MemoryFileReader）
 #   - 不含    ：Offload；E2E harness（scripts/e2e-openclaw-plugin*）由其它同事负责，本脚本不覆盖
@@ -221,7 +221,7 @@ OPENCLAW_INSTALL_FLAGS="${OPENCLAW_INSTALL_FLAGS:-}"
 WRITE_OPENCLAW_CONFIG="${WRITE_OPENCLAW_CONFIG:-1}"
 OPENCLAW_CONFIG_FILE="${OPENCLAW_CONFIG_FILE:-$HOME/.openclaw/openclaw.json}"
 # 与 openclaw.plugin.json id 一致（历史名；本分支实现为 v3）
-MEMORY_PLUGIN_ID="memory-tencentdb-client"
+MEMORY_PLUGIN_ID="agent-memory-client"
 TDAI_MEMORY_RECALL_MAX_RESULTS="${TDAI_MEMORY_RECALL_MAX_RESULTS:-5}"
 TDAI_MEMORY_INCLUDE_PERSONA="${TDAI_MEMORY_INCLUDE_PERSONA:-true}"
 TDAI_MEMORY_INCLUDE_SCENE_NAV="${TDAI_MEMORY_INCLUDE_SCENE_NAV:-true}"
@@ -274,7 +274,7 @@ else
   log "Detected OpenClaw < $HOOK_POLICY_MIN (or version unparseable) — will SKIP hooks.* policy fields"
 fi
 
-# SDK comes from npm (@tencentdb-agent-memory/memory-sdk-ts-v2); no local file: build step.
+# SDK comes from npm (@agent-memory/memory-sdk); no local file: build step.
 log "Installing plugin dependencies (npm pulls memory-sdk-ts-v2)"
 (cd "$PLUGIN_DIR" && npm install)
 
