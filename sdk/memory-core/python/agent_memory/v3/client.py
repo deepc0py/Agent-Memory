@@ -1,4 +1,4 @@
-"""TencentDB Agent Memory v3 Python SDK — 严格 isolation 数据面客户端。
+"""Agent Memory v3 Python SDK — 严格 isolation 数据面客户端。
 
 与 v2 的差异
 -----------
@@ -14,10 +14,10 @@
 - HTTP 路径走 ``/v3/...``；服务端按相同规则校验（缺 team/agent/user 任一即 422）。
 - ``offload`` / ``read_file`` 等非 L0–L3 接口未在 v3 暴露 — 继续使用 v2 客户端。
 
->>> from tencentdb_agent_memory.v3 import MemoryClient
+>>> from agent_memory.v3 import MemoryClient
 >>> # 典型用法：team+agent+user 在构造时定下来，session 跟着具体会话变
 >>> client = MemoryClient(
-...     endpoint="https://memory.tencentyun.com",
+...     endpoint="https://memory.example.com",
 ...     api_key="sk-...",
 ...     service_id="mem-...",
 ...     team_id="t1", agent_id="a1", user_id="u1",

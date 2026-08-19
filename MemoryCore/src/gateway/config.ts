@@ -44,16 +44,13 @@ export interface RedisConfig {
   keyPrefix: string;
 }
 
-export interface SharkConfig {
-  baseUrl?: string;
-  vdbTtlMs: number;
-  cosBufferMs: number;
+export interface InstancePoolConfig {
+  /** Upper bound on pooled per-instance stores. */
   maxInstances: number;
 }
 
 export interface ScannerConfig {
   instances: string;
-  instancesSharkUrl?: string;
   intervalMs: number;
   nodeId?: string;
 }
@@ -62,12 +59,6 @@ export interface WorkerConfig {
   pollMs: number;
   /** 并发消费协程数 (default: 60) */
   concurrency: number;
-}
-
-export interface CosExtraConfig {
-  domain?: string;
-  /** Generation log retention in days. Default: 30. Set 0 to disable lifecycle management. */
-  generationLogRetentionDays: number;
 }
 
 export interface KafkaConfig {
@@ -296,10 +287,9 @@ export interface GatewayConfig {
   /** Default instance ID for standalone pipeline. env: TDAI_INSTANCE_ID. yaml: instanceId */
   instanceId: string;
   redis: RedisConfig;
-  shark: SharkConfig;
+  instancePool: InstancePoolConfig;
   scanner: ScannerConfig;
   worker: WorkerConfig;
-  cos: CosExtraConfig;
   /** 可观测性配置 (yaml: observability, env: KAFKA_METRIC_*) */
   observability: ObservabilityConfig;
   /**
@@ -568,20 +558,16 @@ export function loadGatewayConfig(overrides?: Partial<GatewayConfig>): GatewayCo
     keyPrefix: env("REDIS_KEY_PREFIX") ?? str(redisConfig, "keyPrefix") ?? "tdai_memory_v2",
   };
 
-  // Remote config source settings
-  const sharkConfig = obj(fileConfig, "shark");
-  const shark: SharkConfig = {
-    baseUrl: env("SHARK_BASE_URL") ?? str(sharkConfig, "baseUrl"),
-    vdbTtlMs: envInt("CONFIG_VDB_TTL_MS") ?? num(sharkConfig, "vdbTtlMs") ?? 300_000,
-    cosBufferMs: envInt("CONFIG_COS_BUFFER_MS") ?? num(sharkConfig, "cosBufferMs") ?? 120_000,
-    maxInstances: envInt("CONFIG_MAX_INSTANCES") ?? num(sharkConfig, "maxInstances") ?? 1000,
+  // Per-instance store pool settings
+  const instancePoolConfig = obj(fileConfig, "instancePool");
+  const instancePool: InstancePoolConfig = {
+    maxInstances: envInt("CONFIG_MAX_INSTANCES") ?? num(instancePoolConfig, "maxInstances") ?? 1000,
   };
 
   // Scanner config
   const scannerConfig = obj(fileConfig, "scanner");
   const scanner: ScannerConfig = {
     instances: env("SCANNER_INSTANCES") ?? str(scannerConfig, "instances") ?? "default",
-    instancesSharkUrl: env("SCANNER_INSTANCES_SHARK_URL") ?? str(scannerConfig, "instancesSharkUrl"),
     intervalMs: envInt("SCANNER_INTERVAL_MS") ?? num(scannerConfig, "intervalMs") ?? 500,
     nodeId: env("SCANNER_NODE_ID") ?? str(scannerConfig, "nodeId"),
   };
@@ -592,18 +578,6 @@ export function loadGatewayConfig(overrides?: Partial<GatewayConfig>): GatewayCo
     pollMs: envInt("WORKER_POLL_MS") ?? num(workerConfig, "pollMs") ?? 200,
     concurrency: envInt("WORKER_CONCURRENCY") ?? num(workerConfig, "concurrency") ?? 60,
   };
-
-  // COS extra config
-  const cosConfig = obj(fileConfig, "cos");
-  const cos: CosExtraConfig = {
-    domain: env("COS_DOMAIN") ?? str(cosConfig, "domain"),
-    generationLogRetentionDays: envInt("COS_GENERATION_LOG_RETENTION_DAYS")
-      ?? num(cosConfig, "generationLogRetentionDays")
-      ?? 30,
-  };
-  if (!Number.isInteger(cos.generationLogRetentionDays) || cos.generationLogRetentionDays < 0) {
-    throw new Error("cos.generationLogRetentionDays must be a non-negative integer");
-  }
 
   // Observability config (yaml: observability.{otel,clickhouse,kafka}, env 兜底)
   const observabilityConfig = obj(fileConfig, "observability");
@@ -726,10 +700,9 @@ export function loadGatewayConfig(overrides?: Partial<GatewayConfig>): GatewayCo
     llm,
     memory,
     redis,
-    shark,
+    instancePool,
     scanner,
     worker,
-    cos,
     observability,
     metadata,
     offload,
@@ -777,32 +750,41 @@ function resolveConfigPath(): string | null {
 function resolveDefaultDataDir(): string {
   const home = getEnv("HOME") ?? getEnv("USERPROFILE") ?? "/tmp";
 
-  // New canonical location: everything related to standalone/Hermes-mode TDAI
-  // is collected under ~/.memory-tencentdb/ to avoid scattering top-level dirs
-  // in $HOME. The Gateway data dir lives at:
+  // Canonical location: everything related to standalone/Hermes-mode memory is
+  // collected under ~/.agent-memory/ to avoid scattering top-level dirs in
+  // $HOME. The Gateway data dir lives at:
   //
-  //   ~/.memory-tencentdb/memory-tdai/
+  //   ~/.agent-memory/memory-tdai/
   //
   // Note: this only governs the standalone/Hermes fallback. Under the openclaw
   // host the plugin data dir is decided by `resolveStateDir() + "memory-tdai"`
   // (typically ~/.openclaw/memory-tdai/) which is intentionally NOT changed.
-  const root = getEnv("MEMORY_TENCENTDB_ROOT") ?? path.join(home, ".memory-tencentdb");
+  //
+  // MEMORY_TENCENTDB_ROOT and ~/.memory-tencentdb are the pre-rename spellings.
+  // They are still honoured so existing installs keep their store.
+  const root = getEnv("AGENT_MEMORY_ROOT")
+    ?? getEnv("MEMORY_TENCENTDB_ROOT")
+    ?? path.join(home, ".agent-memory");
   const newDefault = path.join(root, "memory-tdai");
 
-  // Backward compatibility: if the new location does not yet exist but the
-  // legacy ~/memory-tdai still has data, keep using the legacy dir so existing
-  // users don't silently lose their memory store. The install script
-  // (install_hermes_memory_tencentdb.sh, Step 0) will migrate it on next run.
+  // Backward compatibility: if the canonical location does not yet exist but an
+  // older layout still holds data, keep using it so existing users don't
+  // silently lose their memory store. Checked newest-legacy-first.
   try {
     if (!fs.existsSync(newDefault)) {
-      const legacy = path.join(home, "memory-tdai");
-      if (fs.existsSync(legacy)) {
-        // Stderr-only deprecation hint; doesn't pollute structured logs.
-        process.stderr.write(
-          `[tdai-gateway] DEPRECATED: using legacy data dir ${legacy}; ` +
-          `move it to ${newDefault} (or set TDAI_DATA_DIR / MEMORY_TENCENTDB_ROOT) to silence this warning.\n`,
-        );
-        return legacy;
+      const legacyDirs = [
+        path.join(home, ".memory-tencentdb", "memory-tdai"),
+        path.join(home, "memory-tdai"),
+      ];
+      for (const legacy of legacyDirs) {
+        if (fs.existsSync(legacy)) {
+          // Stderr-only deprecation hint; doesn't pollute structured logs.
+          process.stderr.write(
+            `[tdai-gateway] DEPRECATED: using legacy data dir ${legacy}; ` +
+            `move it to ${newDefault} (or set TDAI_DATA_DIR / AGENT_MEMORY_ROOT) to silence this warning.\n`,
+          );
+          return legacy;
+        }
       }
     }
   } catch {

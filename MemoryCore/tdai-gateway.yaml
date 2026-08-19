@@ -29,13 +29,13 @@ server:
   # apiKey: "skill-mvp"   # 可选；不填则所有 v2 接口默认开放（仅本机）
 
 data:
-  baseDir: "~/.memory-tencentdb/memory-tdai"
+  baseDir: "~/.agent-memory/memory-tdai"
 
 # ── LLM (必填) ──
 # provider 默认 "openai" 即直连；若要走 context_proxy（统一鉴权/账务/观测），
 # 见 tdai-gateway.proxy.yaml 或 docs/llm-via-proxy.md
 llm:
-  baseUrl: "https://api.lkeap.cloud.tencent.com/v1"
+  baseUrl: "https://api.openai.com/v1"
   apiKey: "${TDAI_LLM_API_KEY}"
   model: "deepseek-v3.2"
   maxTokens: 32000
@@ -94,11 +94,7 @@ memory:
 skill:
   enabled: true
 
-  # 【复用】storeBackend 不填则继承 memory.storeBackend（此处即 sqlite）；
-  #        tcvdb 需 TCVDB 凭证（memory.tcvdb），缺失时自动降级 sqlite。
-  # storeBackend: "sqlite"
-  # 【探针】contentBackend 不填则 auto-probe：有 COS 凭证(cos.*)→cos，否则→local。
-  # contentBackend: "local"
+  # storeBackend / contentBackend 固定为 sqlite / local（本地存储）。
 
   routing:
     mode: "bm25"          # bm25 | embedding | hybrid（后两者需 memory.embedding 启用，否则降级 bm25）

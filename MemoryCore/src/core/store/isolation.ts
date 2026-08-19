@@ -154,7 +154,7 @@ export function buildIsolationWhere(
 /**
  * Check whether a row honours an IsolationFilter (post-retrieve re-check).
  * Used as a safety net after vector / FTS recall, in case the underlying
- * store cannot push the filter down (e.g. older TCVDB collection).
+ * store cannot push the filter down.
  */
 export function rowMatchesIsolation(
   row: { team_id?: string; user_id?: string; agent_id?: string; session_id?: string; task_id?: string; session_key?: string },

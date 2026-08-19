@@ -14,7 +14,7 @@
 ## 前置条件
 
 - Python 3.8+
-- 数据目录路径（默认为 `~/.memory-tencentdb/memory-tdai/`）
+- 数据目录路径（默认为 `~/.agent-memory/memory-tdai/`）
 
 ## 用法
 
@@ -63,12 +63,12 @@ python v2-to-v3-migrate.py /path/to/memory-tdai --db-only
 
 ```bash
 # Hermes 场景
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai --dry-run
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai --dry-run
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai
 
 # OpenClaw 场景
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai --dry-run
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai --dry-run
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai
 ```
 
 ## 常见问题

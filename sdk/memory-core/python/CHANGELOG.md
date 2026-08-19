@@ -55,7 +55,7 @@
 
 ### Added
 
-- **`SkillClient` / `AsyncSkillClient`** (`from tencentdb_agent_memory.v3
+- **`SkillClient` / `AsyncSkillClient`** (`from agent_memory.v3
   import SkillClient, AsyncSkillClient`) covering all 14 `/v3/skill/*`
   endpoints 1:1 with `src/gateway/skill-handlers.ts`:
   - CRUD: `create` / `update` / `patch` / `delete` / `get` / `list` / `search` / `versions`

@@ -1,6 +1,6 @@
 # MemoryCore
 
-MemoryCore 是 TencentDB Agent Memory 的**记忆与元数据核心**，统一存储并提供三类数据能力：
+MemoryCore 是 Agent Memory 的**记忆与元数据核心**，统一存储并提供三类数据能力：
 
 - **Memory**：L0 对话、L1 原子记忆、L2 场景记忆和 L3 核心画像。
 - **Knowledge 元信息**：Wiki、Code Graph 等知识源的标识、类型、状态、关联关系和服务地址。
@@ -47,7 +47,7 @@ MemoryCore 以 Standalone Runtime 形式开源，适合本地开发、单机部�
 - 使用 SQLite、本地文件和进程内状态。
 - 除 LLM API 外没有必需的外部服务。
 - 默认关闭远程 Embedding，使用 BM25 召回。
-- 数据默认写入 `~/.memory-tencentdb/memory-tdai`。
+- 数据默认写入 `~/.agent-memory/memory-tdai`。
 
 ## 环境要求
 
@@ -104,10 +104,10 @@ x-tdai-service-id: <memory-instance-id>
 
 ```bash
 # dry-run 检查
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai --dry-run
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai --dry-run
 
 # 执行迁移
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai
 ```
 
 详见 [迁移脚本说明](scripts/migrate-v2-to-v3/README_CN.md)。
@@ -271,7 +271,7 @@ Gateway 按以下优先级加载配置：
 | `TDAI_GATEWAY_PORT` | `8420` | Gateway 端口 |
 | `TDAI_GATEWAY_API_KEY` | 未设置 | HTTP Bearer 鉴权；非回环监听必须设置 |
 | `TDAI_CORS_ORIGINS` | 空 | 允许的 Origin，逗号分隔 |
-| `TDAI_DATA_DIR` | `~/.memory-tencentdb/memory-tdai` | 本地数据目录 |
+| `TDAI_DATA_DIR` | `~/.agent-memory/memory-tdai` | 本地数据目录 |
 | `TDAI_LLM_API_KEY` | 空 | LLM API Key |
 | `TDAI_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API 地址 |
 | `TDAI_LLM_MODEL` | `gpt-4o` | LLM 模型 |

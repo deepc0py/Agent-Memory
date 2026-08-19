@@ -50,7 +50,7 @@ Same settings via environment (-e), flags override unset env:
 Examples:
   # Full (wiki + code-graph + TMC callback)
   docker run -d --name team-knowledge -p 8421:8421 -v team-knowledge-data:/app/data \\
-    csighub.tencentyun.com/<ns>/team-knowledge:latest \\
+    registry.example.com/<ns>/team-knowledge:latest \\
     --public-url http://203.0.113.10:8421/v3 \\
     --tmc-callback http://203.0.113.10:8123 \\
     --llm-key "$LLM_API_KEY" \\

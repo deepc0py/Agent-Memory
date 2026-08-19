@@ -143,7 +143,7 @@ POST <MEMORY_CORE_URL>/v3/conversation/add
 每条消息会把 Opik 原始时间同时写入：
 
 - `timestamp`：消息实际发生时间
-- `recorded_at`：L0 入库排序时间，对应 TCVDB 的 `recorded_at_ms`
+- `recorded_at`：L0 入库排序时间，对应存储层的 `recorded_at_ms`
 
 因此面板按 `recorded_at_ms desc` 排序时，会按 Opik 历史时间展示，而不是按本次导入执行时间展示。未显式传入 `recorded_at` 的普通 Memory Core 写入仍使用服务端接收时间。
 

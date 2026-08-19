@@ -16,7 +16,7 @@
 #
 # 状态存储后端：
 #   注入/Skill 相关数据（inj:*/sk:*/vpin:*）默认走 Redis；启用 storage.enabled=true
-#   后可切到 ProxyStorage（COS/SQLite/FS/Memory）。详见 storage: 段。
+#   后可切到 ProxyStorage（SQLite/FS/Memory）。详见 storage: 段。
 # ═══════════════════════════════════════════════════════════════════════════════
 
 
@@ -111,7 +111,7 @@ log:
 # ── Redis（注入 / Skill 层的历史后端） ────────────────────────────────────────
 # 注入层 / Skill 层数据（inj:*, sk:*, skill:vpin:*）默认走 Redis（历史行为）。
 # 启用下方 storage.enabled=true 后，这些数据改走 ProxyStorage
-# （COS/SQLite/FS/Memory）。详见 storage: 段。
+# （SQLite/FS/Memory）。详见 storage: 段。
 redis:
   enabled: true            # 是否启用 Redis；注入/Skill 数据是否走 Redis 由 storage.enabled 决定。
   # url: "redis://:password@host:port/db"   # 完整 Redis URL，设置后覆盖下方 host/port/password/db
@@ -133,135 +133,63 @@ rateLimit:
 
 
 # ── Storage（注入 + Skill 层的统一存储抽象，替代 Redis 承载 inj:*/sk:*/vpin:*）─
-# 见 docs/design/2026-07-09-redis-to-cos-migration-plan.md
 #
-# 【总开关】storage.enabled=false（默认）→ 完全走原 Redis 路径；不加载迁移代码，
-#           行为与本次迁移前**完全一致**。
+# 【总开关】storage.enabled=false（默认）→ 完全走原 Redis 路径；不加载迁移代码。
 # 【切换语义】storage.enabled=true → 用 ProxyStorage 替换 inj:*/sk:*/vpin:*
 #           相关 Redis repo。
 #
-# 【生产推荐】
+# 【推荐】
 #   - 单实例本地/内部：backend=sqlite（默认；用 ~/.tdai-memory-proxy/proxy.db）
-#   - 生产多实例：    backend=cos（多节点共享 + 廉价对象存储）
 #   - 离线/私有部署： backend=fs
 #   - 兜底 / 测试：   backend=memory
 #
-# 【降级链】cos → sqlite → fs → memory；任一后端 init 失败自动降级，
+# 【降级链】sqlite → fs → memory；任一后端 init 失败自动降级，
 #          /health 会暴露 storage.effective（生产观测告警锚点）
+#
+# ⚠️ 三种后端都是 process-local。多节点部署时各节点各写各的存储，跨节点
+#    读必然 miss；需要共享存储请自行实现 ProxyStorage 并注入。
 #
 # 【回滚】任意阶段改成 enabled=false 无需重启即可回到 Redis 路径。
 #
 # ═══════════════════════════════════════════════════════════════════════════
-# 字段速查（[必] = 必配 / [可] = 可选有默认 / [死] = 当前 backend 下不读，删了无影响）
+# 字段速查（[必] = 必配 / [可] = 可选有默认 / [死] = 当前 backend 下不读）
 #
-#   ┌─────────────────────────────┬────────┬───────────────────────────────────┐
-#   │ 字段                        │ cos    │ sqlite / fs / memory              │
-#   ├─────────────────────────────┼────────┼───────────────────────────────────┤
-#   │ enabled                     │ [必]   │ [必]                              │
-#   │ backend                     │ [必]   │ [必]                              │
-#   │ ttlDays                     │ [死]*  │ sqlite=[可默认7] fs/memory=[死]   │
-#   │ cos.rootPrefix              │ [死]** │ [死]                              │
-#   │ cos.endpointDomain          │ [可]   │ [死]                              │
-#   │ cos.shark.baseUrl           │ [必]   │ [死]                              │
-#   │ cos.shark.*  (其它)         │ [可]   │ [死]                              │
-#   │ sqlite.dbPath               │ [死]   │ sqlite=[可默认空] 其他=[死]       │
-#   │ fs.fsRoot                   │ [死]   │ fs=[必] 其他=[死]                 │
-#   └─────────────────────────────┴────────┴───────────────────────────────────┘
-#
-#   * cos 桶过期靠 COS lifecycle rule，不看 ttlDays
-#   ** shark 侧硬编码 "proxy_cache"，proxy 侧任何值都无效
+#   ┌─────────────────────────────┬───────────────────────────────────┐
+#   │ 字段                        │ sqlite / fs / memory              │
+#   ├─────────────────────────────┼───────────────────────────────────┤
+#   │ enabled                     │ [必]                              │
+#   │ backend                     │ [必]                              │
+#   │ ttlDays                     │ sqlite=[可默认7] fs/memory=[死]   │
+#   │ sqlite.dbPath               │ sqlite=[可默认空] 其他=[死]       │
+#   │ fs.fsRoot                   │ fs=[必] 其他=[死]                 │
+#   └─────────────────────────────┴───────────────────────────────────┘
 # ═══════════════════════════════════════════════════════════════════════════
 storage:
   # [必] 总开关：false = 完全走 Redis 老路径（默认）
   enabled: false
 
-  # [必] 优选后端：cos | sqlite | fs | memory
-  #   - cos:    生产多实例部署（跨节点共享）
+  # [必] 优选后端：sqlite | fs | memory
   #   - sqlite: 单实例本地开发 / CI；有 sweeper 自动清 ttl 桶
   #   - fs:     离线 / docker 兜底；无 sweeper
   #   - memory: 兜底 / 测试；进程重启即清
-  # 生产多节点必须用 cos；sqlite/fs/memory 都是 process-local，跨节点必读 miss。
   backend: sqlite
 
 
-  # ── TTL / NoTTL 前缀分档（业务代码按 key 前缀落桶，见 2026-07-10 方案）─────
+  # ── TTL / NoTTL 前缀分档 ───────────────────────────────────────────────────
   # `ttl/`   —— 热缓存：inj-sess (会话初始化状态) / inj-hook (预热注入)。
   #             丢了能重建（binding 兜底 / 重跑 hook），业务无感。
-  # `nottl/` —— 业务态：binding / sk-extract / skill-vpin。**永久保留**，
-  #             不配任何 lifecycle rule；丢了会让用户重走 session_init 表单。
+  # `nottl/` —— 业务态：binding / sk-extract / skill-vpin。**永久保留**；
+  #             丢了会让用户重走 session_init 表单。
   #
   # 只清 `ttl/` 前缀（各后端实现方式不同）：
-  #   - CosStorage:    ⚠️ ttlDays **不读**！在 COS 控制台配 lifecycle rule：
-  #                    `proxy_cache/ttl/` 前缀 N 天未修改删除。**nottl/ 不配**。
   #   - SqliteStorage: 内置 sweeper 5 分钟一次按 ttlDays 清 proxy_kv 表 ttl 桶
   #   - FsStorage:     不做 sweeper（容器 FS mtime 不可靠），交给外部 tmpwatch
   #   - MemoryStorage: 进程重启即清，此 TTL 不生效
   #
-  # [cos=死 / sqlite=可默认7 / fs+memory=死] `ttl/` 前缀清理窗口（天）。
+  # [sqlite=可默认7 / fs+memory=死] `ttl/` 前缀清理窗口（天）。
   ttlDays: 7
 
-  # ── COS 后端（生产多实例首选） ─────────────────────────────────────────────
-  # 上线前必须在 COS 控制台配 lifecycle rule：
-  #   `proxy_cache/ttl/`   前缀 N 天未修改 → 删除
-  #   `proxy_cache/nottl/` 前缀 → 不配任何 rule → 永久保留
-  #
-  # 只支持 kernel-sts 模式（正式环境禁止静态 AK/SK）：
-  # - 每个 spaceId 从 Shark 拉一份独立 STS，权限严格绑到
-  #   `proxy_cache/ttl/{spaceId}/*` + `proxy_cache/nottl/{spaceId}/*` 两个前缀
-  # - bucket / region 由 Shark 返回的 CosUrl 解析，不用配
-  # - endpointDomain 未配时按 4 层优先级自动决策（见字段注释），无脑留空也能跑
-  # - Shark 不可用时 COS 后端装配失败，进程不会降级启动
-  # 详见 docs/design/2026-07-12-cos-shark-sts-credential-plan.md
-  #
-  # Key layout：
-  #   proxy_cache/{ttl|nottl}/{spaceId}/{userId}/{agentSource}/{sessionId}/...
-  # ttl/nottl 必须在 spaceId 之前 —— lifecycle rule 不支持路径中间通配。
-  #
-  # backend != cos 时整段可删。
-  cos:
-    # [死] shark 侧硬编码 "proxy_cache"，proxy 层根本不读此字段。
-    # 留着仅为向后兼容 yaml 结构，未来会移除。删了不影响运行。
-    rootPrefix: "proxy_cache/"
 
-    # [可] 覆盖 COS SDK 的 endpoint 域名。**优先级最高**。
-    # 不配（空 / undefined）时按 4 层优先级自动决定，对齐 core
-    # `tdai-memory-openclaw-plugin/src/gateway/server.ts::initSharedCosClient`：
-    #   1. 本字段非空                                   → 用它
-    #   2. Shark CosUrl 已是 VPC 内网（云厂商内网域名）→ 用它
-    #   3. Shark CosUrl 是公网 → 自动改写为 VPC 内网域名（按 cred.region 拼）
-    #   4. 前三项都不适用（cred 无 region）             → SDK 默认公网
-    # 生产 kernel-sts 部署（云厂商 VPC 内）通常留空即可 —— 自动走内网省钱又稳。
-    # 部署在云厂商 VPC 外必须显式配公网 / 自定义域名，且确保桶允许对应网络。
-    # 支持 `{Bucket}` 占位符（自定义 CDN 场景）。
-    endpointDomain: ""   # 例：`cos.example.com`（自定义 CDN 或公网映射）
-
-    # ── Shark 拉临时凭证 ──
-    # 需要 Shark 侧接口 `POST /meta/GetProxyCacheCosConfig`（见方案文档 §3.1）。
-    shark:
-      # [必] Shark 管理面 base URL。测试环境地址；正式环境由部署方在 config.yaml 覆盖。
-      baseUrl: "http://gateway.example.com:8000"
-
-      # [可] shark HTTP 请求超时（ms）。默认 10000。
-      timeoutMs: 10000
-
-      # [可] 5xx / 429 / 网络错 / 超时重试次数。默认 2。
-      retryCount: 2
-
-      # [可] STS 到期前提前多少 ms 刷新。默认 120000 (2 min)。
-      # 值影响可用性：太短 → shark 抖动就用到过期凭证；太长 → 无谓频繁刷新。
-      refreshBufferMs: 120000
-
-      # [可] per-spaceId backend 池上限（LRU）。默认 100。
-      # 值影响容量：多租户 space 数超过后会 LRU evict（延迟关闭旧 backend）。
-      maxSpaces: 100
-
-      # [可] LRU evict 时延迟关闭旧 backend 的 ms（in-flight 请求保护）。默认 30000。
-      graceCloseDelayMs: 30000
-
-  # ── SQLite 后端（单实例本地开发 / CI） ─────────────────────────────────────
-  # 唯一一个"改 yaml ttlDays 立即生效"的后端 —— sweeper 5 分钟一次按顶层
-  # ttlDays 清 proxy_kv 表的 ttl 桶（nottl 桶永久保留）。
-  # backend != sqlite 时整段可删。
   sqlite:
     # [sqlite=可默认空 / 其他=死] 空 = PROXY_DB_PATH env 或 ~/.tdai-memory-proxy/proxy.db
     dbPath: ""
@@ -325,8 +253,8 @@ auth:
 
 
 # ── Admin / Ops 端点鉴权（服务级 shared secret） ─────────────────────────────
-# 作用范围：仅 `/v3/instance/proxy-destroy` 这类运维口（shark 销毁实例时清 proxy
-# 侧 COS 缓存）。跟上面 auth.* 的租户 verifyUserKey 完全独立 —— 那个是租户维度
+# 作用范围：仅 `/v3/instance/proxy-destroy` 这类运维口（销毁实例时清 proxy
+# 侧缓存）。跟上面 auth.* 的租户 verifyUserKey 完全独立 —— 那个是租户维度
 # 的 x-tdai-user-key 校验；这个是给运维/系统服务用的 shared secret。
 #
 # 行为（语义对齐 core gateway 的 server.apiKey，参考 openclaw-plugin
@@ -338,9 +266,9 @@ auth:
 #                                 常量时间比对（crypto.timingSafeEqual）
 #
 # 值怎么定：
-#   - 双方（proxy 侧 + shark 侧）约定的一个固定字符串，跟具体实例无关
+#   - 调用方与 proxy 约定的一个固定字符串，跟具体实例无关
 #   - 一般由运维用 `openssl rand -hex 32` 生成，同时下发到 proxy 的
-#     `TDAI_PROXY_ADMIN_API_KEY` env 和 shark 的 client 配置里
+#     `TDAI_PROXY_ADMIN_API_KEY` env 和调用方的 client 配置里
 #   - 不是任何 memory 实例的 admin user_key（那个是走 `x-tdai-user-key` 的
 #     实例内 user 概念，两个东西完全不搭）
 #
@@ -438,7 +366,7 @@ injection:
   # 段里嵌的 curl URL 都以这个为 base。只填 gateway 域名，**不带端口**
   # （gateway 内部路由到 proxy pod 的端口由 ops 在 gateway 侧配，跟这里无关）。
   #
-  # ⚠️ 多节点部署必配。未配时每个 pod 用自己的 host:port 兜底 → COS 里同一份
+  # ⚠️ 多节点部署必配。未配时每个 pod 用自己的 host:port 兜底 → 存储里同一份
   # hook cache 被 pods 互相覆盖 → 上游 Anthropic KV cache 每次 miss（费钱+慢）。
   #
   # gateway 侧需把下面两个前缀原样透传到 proxy pod：
@@ -491,7 +419,7 @@ extraction:
 #   5. 注册会话 → 注入 agent/task 上下文到 system prompt
 #
 # 状态存储：默认 Redis（redis.enabled=true）；启用 storage.enabled=true 后走
-# ProxyStorage（COS/SQLite/FS）。都不启用则回落 SQLite 单实例本地存储。
+# ProxyStorage（SQLite/FS）。都不启用则回落 SQLite 单实例本地存储。
 # team/agent/task 列表来自内核 MetadataClient（复用 skill 段配置）。
 # 用户身份由 auth/verify 一跳确定；未通过鉴权/无法识别用户 → 直接 bypass session init。
 sessionInit:

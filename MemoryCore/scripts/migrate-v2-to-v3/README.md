@@ -14,7 +14,7 @@ When upgrading from MemoryCore v1.x or v0.x to v2.0.0+ (data format v3), the dat
 ## Prerequisites
 
 - Python 3.8+
-- Data directory path (default: `~/.memory-tencentdb/memory-tdai/`)
+- Data directory path (default: `~/.agent-memory/memory-tdai/`)
 
 ## Usage
 
@@ -63,12 +63,12 @@ python v2-to-v3-migrate.py /path/to/memory-tdai --db-only
 
 ```bash
 # Hermes
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai --dry-run
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai --dry-run
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai
 
 # OpenClaw
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai --dry-run
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai --dry-run
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai
 ```
 
 ## FAQ

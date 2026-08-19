@@ -1,29 +1,29 @@
-# TencentDB Agent Memory Client — OpenClaw 记忆插件（客户端接入版）
+# Agent Memory Client — OpenClaw 记忆插件（客户端接入版）
 
 > 创建: 2026-05-17 | 状态: 开发中
-> 插件 ID: `memory-tencentdb-client`
-> 显示名称: Memory TencentDB (Client)
+> 插件 ID: `agent-memory-client`
+> 显示名称: Agent Memory (Client)
 
 ## 1. 背景
 
 服务化改造完成后，四层记忆数据（L0 对话/L1 原子/L2 场景/L3 画像）全部托管在远端 Gateway：
-- **数据存储**: TCVDB (向量) + COS (文件) + Redis (状态)
+- **数据存储**: SQLite (向量) + 本地文件 + Redis (状态)
 - **Pipeline**: Gateway Worker 自动完成 L1→L2→L3 抽取
 - **API**: 15 个 v2 REST 端点覆盖全部 CRUD + Search
 
-**原插件（memory-tencentdb）**是"全栈"架构：本地 SQLite/VDB + 本地 Pipeline + 本地 Embedding + OpenClaw Hooks + CLI，~15000 行。
+**原插件（agent-memory）**是"全栈"架构：本地 SQLite/VDB + 本地 Pipeline + 本地 Embedding + OpenClaw Hooks + CLI，~15000 行。
 
-**新插件（memory-tencentdb-client）**是纯客户端：只注册 OpenClaw hooks + tools，所有数据操作通过 `@tencentdb-agent-memory/memory-sdk-ts-v2` 委托给远端 Gateway。
+**新插件（agent-memory-client）**是纯客户端：只注册 OpenClaw hooks + tools，所有数据操作通过 `@agent-memory/memory-sdk` 委托给远端 Gateway。
 
 ## 2. 三层架构
 
 ```
 ┌───────────────────────────────────────────────────────┐
-│  OpenClaw Plugin (memory-tencentdb-client)            │  框架适配层
+│  OpenClaw Plugin (agent-memory-client)            │  框架适配层
 │  hooks (recall/capture) + tools + prompt 注入          │  只依赖 SDK，不碰 HTTP/存储
 │  └─ import { MemoryClient, MemoryFileReader } from SDK│
 ├───────────────────────────────────────────────────────┤
-│  @tencentdb-agent-memory/memory-sdk-ts-v2 (独立包)                             │  通用 SDK 层
+│  @agent-memory/memory-sdk (独立包)                             │  通用 SDK 层
 │  MemoryClient (14 API) + MemoryFileReader (STS 直读)   │  零框架依赖，纯 fetch
 │  以后 Dify / AutoGen / LangChain 也用这个              │
 ├───────────────────────────────────────────────────────┤
@@ -46,7 +46,7 @@
 
 ### 不做的事
 
-- ❌ 不启动 VectorStore / SQLite / TCVDB
+- ❌ 不启动 VectorStore / SQLite
 - ❌ 不启动 EmbeddingService
 - ❌ 不启动 Pipeline / Timer / Worker
 - ❌ 不做 L1/L2/L3 抽取
@@ -76,9 +76,9 @@
 ## 5. 文件结构
 
 ```
-memory-tencentdb-client/
+agent-memory-client/
 ├── openclaw.plugin.json       # 插件清单
-├── package.json               # deps: { "@tencentdb-agent-memory/memory-sdk-ts-v2": "1.0.0-beta.2" }
+├── package.json               # deps: { "@agent-memory/memory-sdk": "1.0.0-beta.2" }
 ├── index.ts                   # 入口：初始化 SDK + 注册 hooks/tools
 ├── src/
 │   ├── hooks/
@@ -99,11 +99,11 @@ memory-tencentdb-client/
 
 ```jsonc
 "dependencies": {
-  "@tencentdb-agent-memory/memory-sdk-ts-v2": "1.0.0-beta.2"
+  "@agent-memory/memory-sdk": "1.0.0-beta.2"
 }
 ```
 
-SDK 已发布到 npm registry：[`@tencentdb-agent-memory/memory-sdk-ts-v2@1.0.0-beta.2`](https://www.npmjs.com/package/@tencentdb-agent-memory/memory-sdk-ts-v2/v/1.0.0-beta.2)，由 `npm install` 自动拉取，不再走 vendor / 本地 `file:` / tgz。
+SDK 已发布到 npm registry：[`@agent-memory/memory-sdk@1.0.0-beta.2`](https://www.npmjs.com/package/@agent-memory/memory-sdk/v/1.0.0-beta.2)，由 `npm install` 自动拉取，不再走 vendor / 本地 `file:` / tgz。
 SDK 保持独立包，不绑定任何框架，以后出 Dify 插件、Python 版等都复用。
 
 ## 7. read_cos 工具设计
@@ -151,7 +151,7 @@ SDK 保持独立包，不绑定任何框架，以后出 Dify 插件、Python 版
 
 ### Q3: 和原插件冲突吗？
 
-插件 ID 不同（`memory-tencentdb-client` vs `memory-tencentdb`），不冲突。但同时启用会重复捕获/注入，建议只启用一个。
+插件 ID 不同（`agent-memory-client` vs `agent-memory`），不冲突。但同时启用会重复捕获/注入，建议只启用一个。
 
 ## 9. 实现步骤
 

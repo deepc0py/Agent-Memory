@@ -1,5 +1,5 @@
 /**
- * TencentDB Agent Memory SDK error types.
+ * Agent Memory SDK error types.
  */
 
 export class ParamError extends TypeError {

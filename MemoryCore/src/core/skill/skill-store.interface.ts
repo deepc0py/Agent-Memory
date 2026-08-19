@@ -1,8 +1,8 @@
 /**
  * ISkillStore — Skill 存储层抽象接口
  *
- * 用于解耦 SkillCore / SkillVersioning 与具体存储实现（SQLite / TCVDB）。
- * SqliteSkillStore（Standalone 模式）和 TcvdbSkillStore（Service 模式）
+ * 用于解耦 SkillCore / SkillVersioning 与具体存储实现。
+ * SqliteSkillStore 是当前唯一实现；
  * 各自实现本接口，消费者只依赖接口。
  *
  * 设计文档：
@@ -26,7 +26,7 @@ export interface SkillStoreCapabilities {
   vectorSearch: boolean;
   /** BM25 稀疏向量搜索可用 */
   ftsSearch: boolean;
-  /** TCVDB 原生 hybridSearch 可用（本地模式 false） */
+  /** 存储层原生 hybridSearch 可用（SQLite 为 false） */
   nativeHybridSearch: boolean;
   /** 稀疏向量支持 */
   sparseVectors: boolean;

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in **TencentDB Agent Memory**! This document covers
+Thanks for your interest in **Agent Memory**! This document covers
 the shared contribution flow for every open-source module in this repo
 (`MemoryCore` / `MemoryPanel` / `MemoryKnowledge` / `MemoryProxy` + SDK). For
 module-specific dev instructions, see that module's own `CONTRIBUTING.md`
@@ -48,7 +48,7 @@ module locally.
 
 ```bash
 git clone https://github.com/Tencent/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+cd Agent-Memory/deploy/global-images
 cp .env.example .env && $EDITOR .env
 ./start-all.sh
 ```
@@ -139,7 +139,7 @@ git config user.email "your-email@example.com"
 ## Security issues
 
 If you discover a security vulnerability, **do not** open a public issue.
-Please email [agentmemory@tencent.com](mailto:agentmemory@tencent.com); we'll
+Please open a private security advisory on [this fork's GitHub repository](https://github.com/deepc0py/Agent-Memory/security/advisories); we'll
 respond promptly.
 
 ## License

@@ -122,7 +122,7 @@ export interface EmbeddingConfig {
   sendDimensions: boolean;
   /** Top-K candidates to recall during conflict detection (default: 5) */
   conflictRecallTopK: number;
-  /** Proxy URL for qclaw provider — when provider="qclaw", requests are forwarded through this local proxy */
+  /** Proxy URL for proxy provider — when provider="proxy", requests are forwarded through this local proxy */
   proxyUrl?: string;
   /** Max input text length in characters before truncation (default: 5000). Texts exceeding this limit are truncated with a warning. */
   maxInputChars: number;
@@ -148,39 +148,6 @@ export interface MemoryCleanupConfig {
   /** Daily execution time in HH:mm format (default: 03:00). */
   cleanTime: string;
 }
-
-/** BM25 sparse vector encoding configuration (local @tencentdb-agent-memory/tcvdb-text). */
-export interface BM25Config {
-  /** Whether BM25 sparse encoding is enabled (default: true) */
-  enabled: boolean;
-  /** Language for BM25 pre-trained params: "zh" or "en" (default: "zh") */
-  language: "zh" | "en";
-}
-
-/** Tencent Cloud VectorDB configuration. */
-export interface TcvdbConfig {
-  /** Instance URL (e.g. "http://10.0.1.1:80" or external domain) */
-  url: string;
-  /** Account name (default: "root") */
-  username: string;
-  /** API Key */
-  apiKey: string;
-  /** Database name (auto-generated from instance_id if empty) */
-  database: string;
-  /** User-friendly alias for this database (optional, for identification in database.json) */
-  alias: string;
-  /** Whether to enable VectorDB server-side dense embedding/vector index. Default false: BM25 sparse only. */
-  embeddingEnabled?: boolean;
-  /** Built-in embedding model (default: "bge-large-zh"; used only when embeddingEnabled=true) */
-  embeddingModel: string;
-  /** Request timeout in ms (default: 10000) */
-  timeout: number;
-  /** Path to CA certificate PEM file (for HTTPS connections) */
-  caPemPath?: string;
-}
-
-/** Storage backend type. */
-export type StoreBackend = "sqlite" | "tcvdb";
 
 /** Report settings — controls metric/event reporting. */
 export interface ReportConfig {
@@ -317,12 +284,6 @@ export interface MemoryTdaiConfig {
   pipeline: PipelineTriggerConfig;
   recall: RecallConfig;
   embedding: EmbeddingConfig;
-  /** Storage backend: "sqlite" (default) or "tcvdb" */
-  storeBackend: StoreBackend;
-  /** Tencent Cloud VectorDB configuration (required when storeBackend = "tcvdb") */
-  tcvdb: TcvdbConfig;
-  /** BM25 sparse vector encoding (local @tencentdb-agent-memory/tcvdb-text) */
-  bm25: BM25Config;
   /** Local JSONL cleanup settings */
   memoryCleanup: MemoryCleanupConfig;
   report: ReportConfig;
@@ -402,7 +363,7 @@ export function parseConfig(raw: Record<string, unknown> | undefined): MemoryTda
 
   // provider="none" → embedding disabled (default for zero-config users)
   // provider="local" → no longer exposed to users; treated as disabled at entry level
-  // provider="qclaw" → requires proxyUrl for local proxy forwarding
+  // provider="proxy" → requires proxyUrl for local proxy forwarding
   // Any other value → remote mode (requires apiKey, baseUrl, model, dimensions)
   let embeddingProvider: string;
   let embeddingEnabled = bool(embeddingGroup, "enabled") ?? true;
@@ -419,8 +380,8 @@ export function parseConfig(raw: Record<string, unknown> | undefined): MemoryTda
     embeddingConfigError =
       "Local embedding provider is not available in user config. " +
       "Please configure a remote embedding provider (e.g. openai, deepseek). Embedding has been disabled.";
-  } else if (embeddingProviderRaw === "qclaw") {
-    // qclaw provider: requires proxyUrl for local proxy forwarding
+  } else if (embeddingProviderRaw === "proxy") {
+    // proxy provider: requires proxyUrl for local proxy forwarding
     const missingFields: string[] = [];
     if (!embeddingProxyUrl) missingFields.push("proxyUrl");
     if (!embeddingBaseUrl) missingFields.push("baseUrl");
@@ -430,7 +391,7 @@ export function parseConfig(raw: Record<string, unknown> | undefined): MemoryTda
 
     if (missingFields.length > 0) {
       const errorMsg =
-        `Embedding provider 'qclaw' requires 'proxyUrl', 'baseUrl', 'apiKey', 'model', and 'dimensions' to be set. ` +
+        `Embedding provider 'proxy' requires 'proxyUrl', 'baseUrl', 'apiKey', 'model', and 'dimensions' to be set. ` +
         `Missing: ${missingFields.join(", ")}. Embedding has been disabled.`;
       embeddingConfigError = errorMsg;
       embeddingEnabled = false;
@@ -471,16 +432,6 @@ export function parseConfig(raw: Record<string, unknown> | undefined): MemoryTda
   const defaultModel = embeddingProvider === "none" ? "" : embeddingModelRaw;
 
   const cleanTime = normalizeCleanTime(str(captureGroup, "cleanTime")) ?? "03:00";
-
-  // --- BM25 (local @tencentdb-agent-memory/tcvdb-text encoder) ---
-  const bm25Group = obj(c, "bm25");
-
-  // --- Store backend ---
-  const storeBackendRaw = str(c, "storeBackend") ?? "sqlite";
-  const storeBackend: StoreBackend = storeBackendRaw === "tcvdb" ? "tcvdb" : "sqlite";
-
-  // --- TCVDB config ---
-  const tcvdbGroup = obj(c, "tcvdb");
 
   const memoryCleanup: MemoryCleanupConfig = {
     retentionDays,
@@ -594,22 +545,6 @@ export function parseConfig(raw: Record<string, unknown> | undefined): MemoryTda
       modelCacheDir: optStr(embeddingGroup, "modelCacheDir"),
       configError: embeddingConfigError,
     },
-    storeBackend,
-    tcvdb: {
-      url: str(tcvdbGroup, "url") ?? "",
-      username: str(tcvdbGroup, "username") ?? "root",
-      apiKey: str(tcvdbGroup, "apiKey") ?? "",
-      database: str(tcvdbGroup, "database") ?? "",
-      alias: str(tcvdbGroup, "alias") ?? "",
-      embeddingEnabled: bool(tcvdbGroup, "embeddingEnabled") ?? false,
-      embeddingModel: str(tcvdbGroup, "embeddingModel") ?? "bge-large-zh",
-      timeout: num(tcvdbGroup, "timeout") ?? 10000,
-      caPemPath: str(tcvdbGroup, "caPemPath") || undefined,
-    },
-    bm25: {
-      enabled: bool(bm25Group, "enabled") ?? true,
-      language: (str(bm25Group, "language") === "en" ? "en" : "zh") as "zh" | "en",
-    },
     memoryCleanup,
     report: {
       enabled: bool(obj(c, "report"), "enabled") ?? false,
@@ -637,7 +572,7 @@ export function parseConfig(raw: Record<string, unknown> | undefined): MemoryTda
     })(),
     offload,
     // Skill: passthrough — let the host wiring call resolveSkillConfig() with
-    // ambient probes (TCVDB / COS / embedding / LLMRunner). We don't apply
+    // ambient probes (store / storage / embedding / LLMRunner). We do not apply
     // defaults here so the resolver remains the single source of truth.
     skill: (c.skill && typeof c.skill === "object" && !Array.isArray(c.skill))
       ? (c.skill as import("./core/skill/types.js").SkillConfigInput)

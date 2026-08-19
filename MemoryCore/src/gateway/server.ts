@@ -47,7 +47,6 @@ import type {
   GatewayErrorResponse,
 } from "./types.js";
 import type { Logger } from "../core/types.js";
-import { InstanceConfigProvider } from "../core/instance-config-provider.js";
 import { wrapWithTrace } from "../core/report/trace-middleware.js";
 import { initOTelSDK, shutdownOTelSDK } from "../core/report/otel-sdk-init.js";
 import { initObservabilityBackend } from "../core/report/factory.js";
@@ -296,15 +295,13 @@ export class TdaiGateway {
    */
   private workerPermitPool: WorkerPermitPool | null = null;
 
-  // ── Instance config & Store pool (multi-instance VDB) ──
-  private configProvider: InstanceConfigProvider | null = null;
+  // ── Store pool (per-instance local SQLite) ──
   private storePool: StorePool | null = null;
   private quotaManager: import("../core/quota/quota-manager.js").QuotaManager | null = null;
   private statefulPipelineManager: StatefulPipelineManager | null = null;
 
-  // ── COS: global shared client singleton + per-instance StorageAdapter cache ──
-  private sharedCosClient: import("../integrations/cos/cos-backend.js").SharedCosClient | null = null;
-  private cosStorageCache: Map<string, StorageAdapter> | null = null;
+  // ── Per-instance StorageAdapter cache (local filesystem backend) ──
+  private storageCache: Map<string, StorageAdapter> | null = null;
 
   // ── Metadata (v3): shared store pool + per-instance MetadataService ──
   private metadataStorePool: MetadataStorePool | null = null;
@@ -315,8 +312,8 @@ export class TdaiGateway {
   //
   // 2026-07-30 池化重构后, 每 instance 只缓存 handler + trigger + sink + buffer
   // (无 worker), 全 instance 共享同一个 SkillWorkerPool 和 skillSharedQueue。
-  // handler 端的 storage 依旧走 per-instance CosStorageBackend cache
-  // (this.cosStorageCache) 以保证 CoS 路径 prefix 正确。
+  // handler 端的 storage 走 per-instance LocalStorageBackend cache
+  // (this.storageCache)。
   //
   // 用 in-flight Promise cache 保证并发请求同 instance 只 wire 一次 handler
   // (worker 池是全局单例, 并发不再是 wire 的问题)。
@@ -456,8 +453,8 @@ export class TdaiGateway {
       // 注入进去；与 /v3/chat-memory/clear 共用同一份清理实现 + 重试策略，
       // 避免出现"资产已删、内容还在"的孤儿数据。
       //
-      // 必须按 instanceId 解析 store/storage：service 模式下每个实例有独立的
-      // TCVDB + COS，用全局单例会清到错误的库。
+      // 必须按 instanceId 解析 store/storage：每个实例有独立的 SQLite 库 +
+      // storage 前缀，用全局单例会清到错误的库。
       rawSvc.setChatMemoryContentCleaner(async ({ teamId, agentId }) => {
         const { store: memoryStore, storage } = await this.resolveMemoryContentTargets(instanceId);
         await clearChatMemoryContentResilient({
@@ -611,15 +608,10 @@ export class TdaiGateway {
     await initServerOpikTracer(this.logger);
 
     // ── Start integrated services (Scanner + Worker + State Backend) ──
-    // In service mode, startIntegratedServices() also invokes
-    // initSharedCosClient() which itself calls setStorage(new StorageAdapter(
-    // cosBackend)); the `if (!this.core.getStorage())` guard below then
-    // correctly skips the local fallback.
     await this.startIntegratedServices();
 
     // ── Initialize StorageAdapter for v2 API ──
-    // In standalone mode, use LocalStorageBackend pointing to dataDir.
-    // In service mode, CosStorageBackend was already injected above.
+    // LocalStorageBackend pointing to dataDir.
     if (!this.core.getStorage()) {
       const backend = new LocalStorageBackend(this.config.data.baseDir);
       this.core.setStorage(new StorageAdapter(backend));
@@ -939,17 +931,12 @@ export class TdaiGateway {
         getMetadataService: (instanceId) => this.ensureMetadataService(instanceId),
       };
 
-      // Service mode: inject per-instance resolvers (storePool + configProvider + COS)
-      if (this.storePool && this.configProvider) {
+      // Per-instance resolvers (storePool-backed, local SQLite + local storage)
+      if (this.storePool) {
         const storePool = this.storePool;
-        const configProvider = this.configProvider;
-        const logger = this.logger;
 
         v2Deps.resolveStore = async (instanceId: string) => {
-          const vdbConfig = storePool["mode"] === "tcvdb"
-            ? await configProvider.resolveVdb(instanceId)
-            : null;
-          const pooled = await storePool.getStore(instanceId, vdbConfig);
+          const pooled = await storePool.getStore(instanceId);
           return { store: pooled.store, embedding: pooled.embedding };
         };
 
@@ -974,27 +961,14 @@ export class TdaiGateway {
           v2Deps.quotaManager = this.quotaManager;
         }
 
-        // ── Skill: per-instance resolver (TcvdbSkillStore + COS storage) ──
-        // 复用 Memory 侧的 COS adapter，创建 per-instance SkillCore。
-        // Skill queue + worker 如果已在 tdai-core 中启动则复用；否则
-        // service 模式下可在此处单独启动。
-        if (storePool.mode === "tcvdb") {
-          // per-instance resolvers 抽到了私有方法（同一份实现被 handler 和 skill worker 共用）。
-          skillDeps.resolveSkillCore = (instanceId: string) => this.resolveSkillCoreForInstance(instanceId);
-          skillDeps.buildSkillExtractor = (core, instanceId) => this.buildSkillExtractorForInstance(core, instanceId);
-        }
         // /v3/skill/conversation/add + /v3/skill/extract{,result} wiring:
-        //   - tcvdb (service): 走 ensureConversationAddForInstance (per-instance TCVDB + COS)
-        //   - sqlite (standalone): 走 ensureConversationAddForStandalone (单例 SqliteSkillStore + LocalStorage/内存队列)
+        // 单例 SqliteSkillStore + LocalStorage/内存队列。
         //
         // 返回完整 WiredConversationAdd:
         //   - handleConversationAdd 用 .handler
         //   - handleExtract 用 .trigger (direct-trigger)
         skillDeps.resolveConversationAdd = async (instanceId: string) => {
-          const wired = storePool.mode === "tcvdb"
-            ? await this.ensureConversationAddForInstance(instanceId)
-            : await this.ensureConversationAddForStandalone(instanceId);
-          return wired;
+          return this.ensureConversationAddForStandalone(instanceId);
         };
       }
 
@@ -1297,29 +1271,9 @@ export class TdaiGateway {
       }
     }
 
-    // 3. Delete COS objects for this instance
-    if (this.cosStorageCache?.has(instanceId)) {
-      this.cosStorageCache.delete(instanceId);
-    }
-    if (this.sharedCosClient && this.configProvider) {
-      try {
-        const cosConfig = await this.configProvider.resolveCos();
-        if (cosConfig?.cosUrl) {
-          const { CosStorageBackend } = await import("../integrations/cos/cos-backend.js");
-          const prefix = `${cosConfig.pathPrefix.replace(/\/$/, '')}/${instanceId}/`;
-          const backend = new CosStorageBackend({
-            sharedClient: this.sharedCosClient,
-            prefix,
-            logger: this.logger,
-          });
-          const deletedCount = await backend.deleteByPrefix("");
-          cleaned.cos_objects_deleted = deletedCount;
-          this.logger.info(`${tag} COS objects deleted: ${deletedCount}`);
-        }
-      } catch (err) {
-        this.logger.error(`${tag} COS cleanup failed: ${err instanceof Error ? err.message : String(err)}`);
-        cleaned.cos_error = err instanceof Error ? err.message : String(err);
-      }
+    // 3. Drop the cached per-instance storage adapter
+    if (this.storageCache?.has(instanceId)) {
+      this.storageCache.delete(instanceId);
     }
 
     // 4. Purge skill queue residue (2026-07-30)
@@ -1728,48 +1682,13 @@ export class TdaiGateway {
     // constructor above. No cross-module shared client, no startup-order
     // coupling with `setStorage()` / `ensureSkillModuleWired()`.
 
-    // 1.2. Pick adapter set (default for standalone, enhanced for service).
-    // InstanceConfigProvider/QuotaManager depend only on core abstractions;
-    // concrete implementations are chosen at gateway startup.
-    //
-    // Optional deployment adapters are loaded dynamically. When unavailable,
-    // standalone falls back to LocalConfigSource + NoopQuotaReporter; service
-    // mode fails fast because it requires deployment-specific adapters.
-    let adapterDeps: { configSource: import("../core/abstractions/index.js").IConfigSource; quotaReporter: import("../core/abstractions/index.js").IQuotaReporter };
-    try {
-      const { createAdapterDeps } = await import("../integrations/factory.js");
-      adapterDeps = await createAdapterDeps({
-        deployMode: this.config.deployMode,
-        sharkBaseUrl: this.config.shark.baseUrl,
-        logger: this.logger,
-      });
-    } catch (err) {
-      if (this.config.deployMode === "service") {
-        throw new Error(
-          `[gateway] deployMode=service requires src/integrations/ (private submodule), ` +
-            `but it could not be loaded. Either initialize the submodule or set ` +
-            `deployMode=standalone. Original error: ${err instanceof Error ? err.message : String(err)}`,
-        );
-      }
-      this.logger.warn(
-        `[gateway] integrations/ not available (${err instanceof Error ? err.message : String(err)}); ` +
-          `falling back to inline LocalConfigSource + NoopQuotaReporter (standalone only).`,
-      );
-      const { LocalConfigSource } = await import("../core/instance-config-provider.js");
-      const { NoopQuotaReporter } = await import("../core/quota/noop-quota-reporter.js");
-      adapterDeps = {
-        configSource: new LocalConfigSource(this.logger),
-        quotaReporter: new NoopQuotaReporter(),
-      };
-    }
-
-    this.configProvider = new InstanceConfigProvider({
-      source: adapterDeps.configSource,
-      vdbTtlMs: this.config.shark.vdbTtlMs,
-      cosBufferMs: this.config.shark.cosBufferMs,
-      maxInstances: this.config.shark.maxInstances,
-      logger: this.logger,
-    });
+    // 1.2. Quota reporting. QuotaManager depends only on core abstractions;
+    // the default reporter is a no-op, so quota accounting is inert unless a
+    // deployment injects its own IQuotaReporter implementation.
+    const { NoopQuotaReporter } = await import("../core/quota/noop-quota-reporter.js");
+    const adapterDeps: { quotaReporter: import("../core/abstractions/index.js").IQuotaReporter } = {
+      quotaReporter: new NoopQuotaReporter(),
+    };
 
     // 1.2.1. Create QuotaManager (service mode only — in standalone the Noop
     // reporter would short-circuit everything anyway, so we skip allocation).
@@ -1781,18 +1700,10 @@ export class TdaiGateway {
       });
       this.logger.info("QuotaManager initialized (memoryLimit=10000, creditLimit=1000)");
     }
-    // Allow overriding store mode independently from deployMode. Useful for
-    // service-mode integration smoke tests where Redis + COS are real but no
-    // VDB is available — set STORE_MODE=sqlite to keep the VDB-dependent
-    // pieces local while exercising the rest of the service-mode wiring.
-    const storeModeOverride = process.env.STORE_MODE === "sqlite" || process.env.STORE_MODE === "tcvdb"
-      ? (process.env.STORE_MODE as "sqlite" | "tcvdb")
-      : undefined;
     this.storePool = new StorePool({
-      mode: storeModeOverride ?? (this.config.deployMode === "service" ? "tcvdb" : "sqlite"),
       memoryCfg: this.config.memory,
       dataDir: this.config.data.baseDir,
-      maxStores: this.config.shark.maxInstances,
+      maxStores: this.config.instancePool.maxInstances,
       kafka: {
         brokers: parseBrokers(this.config.observability.kafka.brokers),
         topic: this.config.observability.kafka.topic,
@@ -1800,13 +1711,7 @@ export class TdaiGateway {
       },
       logger: this.logger,
     });
-    this.logger.info(`Instance Config Provider + Store Pool initialized (mode=${this.config.deployMode})`);
-
-    // 1.3. Switch Core's default storage to remote object storage in service mode.
-    // This ensures v1 API (capture/recall) also writes L0/L1 to shared storage instead of local filesystem.
-    if (this.config.deployMode === "service") {
-      await this.initSharedCosClient();
-    }
+    this.logger.info(`Store Pool initialized (backend=sqlite)`);
 
     // 1.5. Inject StatefulPipelineManager into Core (replaces legacy MemoryPipelineManager)
     const { createStatefulPipelineManager } = await import("../utils/pipeline-factory.js");
@@ -1860,195 +1765,7 @@ export class TdaiGateway {
   }
 
   /**
-   * 按 instance_id 构造 per-instance SkillCore（TCVDB VDB + COS + versioning + hooks）。
-   *
-   * 与 handleRequest 里内联版本共享同一实现体，避免 skill worker（进程级单例）
-   * 和 handler（每请求）走两份不同的构造逻辑。
-   */
-  private async resolveSkillCoreForInstance(instanceId: string): Promise<SkillCoreType> {
-    if (!this.configProvider || !this.storePool) {
-      throw new SkillCoreError("SKILL_COS_REQUIRED", "resolveSkillCoreForInstance: configProvider/storePool not ready");
-    }
-    const configProvider = this.configProvider;
-    const storePool = this.storePool;
-    const logger = this.logger;
-    const sharedCosClient = this.sharedCosClient;
-
-    const vdbConfig = await configProvider.resolveVdb(instanceId);
-    const skillStore = await storePool.getSkillStore(instanceId, vdbConfig);
-
-    let storage: StorageAdapter;
-    const cachedStorage = this.cosStorageCache?.get(instanceId);
-    if (cachedStorage) {
-      storage = cachedStorage;
-    } else if (sharedCosClient) {
-      const cosConfig = await configProvider.resolveCos();
-      if (cosConfig?.cosUrl) {
-        const { CosStorageBackend } = await import("../integrations/cos/cos-backend.js");
-        const prefix = `${cosConfig.pathPrefix.replace(/\/$/, "")}/${instanceId}/`;
-        const backend = new CosStorageBackend({ sharedClient: sharedCosClient, prefix, logger });
-        storage = new StorageAdapter(backend);
-        if (!this.cosStorageCache) this.cosStorageCache = new Map();
-        this.cosStorageCache.set(instanceId, storage);
-      } else {
-        throw new SkillCoreError(
-          "SKILL_COS_REQUIRED",
-          "COS storage not configured for this instance. In service mode, skill.enabled=true requires COS credentials.",
-        );
-      }
-    } else {
-      throw new SkillCoreError(
-        "SKILL_COS_REQUIRED",
-        "COS storage not configured for this instance. In service mode, skill.enabled=true requires COS credentials.",
-      );
-    }
-
-    const maxResourceSize = this.core.getResolvedSkillConfig()?.resources.maxResourceSizeBytes ?? 5_000_000;
-    const { SkillResourceStore } = await import("../core/skill/skill-resource-store.js");
-    const skillResources = new SkillResourceStore({ storage, maxResourceSizeBytes: maxResourceSize });
-
-    const { SkillVersioning } = await import("../core/skill/skill-versioning.js");
-    const quotaMgr = this.quotaManager;
-    const resolveMetaSvc = () => this.ensureMetadataService(instanceId);
-    const skillVersioning = new SkillVersioning({
-      store: skillStore,
-      resources: skillResources,
-      storage,
-      logger,
-      onSkillVdbChanged: (delta: number) => {
-        quotaMgr?.reportUsage(instanceId, delta, 0, "Skill").catch(() => {});
-      },
-      onSkillCreated: async ({ skill_id, team_id, agent_id, name }) => {
-        if (!team_id || !agent_id) return;
-        const metaSvc = await resolveMetaSvc();
-        await metaSvc.ensureSkillAsset({ skill_id, team_id, agent_id, name });
-      },
-    });
-
-    const { SkillCore } = await import("../core/skill/skill-core.js");
-    return new SkillCore({
-      store: skillStore,
-      resources: skillResources,
-      versioning: skillVersioning,
-      onSkillAccessed: (skill) => {
-        if (!skill.team_id || !skill.owner_agent_id) return;
-        resolveMetaSvc()
-          .then((svc) => svc.ensureSkillAsset({
-            skill_id: skill.skill_id,
-            team_id: skill.team_id,
-            agent_id: skill.owner_agent_id,
-            name: skill.name,
-          }))
-          .catch((err: unknown) => {
-            logger.warn(
-              `[skill-asset-sync] ensureSkillAsset(access) failed for ${skill.skill_id}: `
-                + (err instanceof Error ? err.message : String(err)),
-            );
-          });
-      },
-      onSkillArchived: ({ skill_id, team_id }) => {
-        resolveMetaSvc()
-          .then((svc) => svc.deleteAssets([skill_id]))
-          .catch((err: unknown) => {
-            logger.warn(
-              `[skill-asset-sync] deleteAssets(archive) failed for ${skill_id}`
-                + ` (team=${team_id ?? "-"}): `
-                + (err instanceof Error ? err.message : String(err)),
-            );
-          });
-      },
-    });
-  }
-
-  /**
-   * 按 skillCore + instance_id 构造 per-instance SkillExtractor（含 LLM runner）。
-   * instance_id 参与 llm resolver 拼 upstream URL（provider=proxy 场景关键）。
-   */
-  private async buildSkillExtractorForInstance(
-    skillCore: SkillCoreType,
-    instanceId: string,
-  ): Promise<SkillExtractorClass> {
-    const { SKILL_REVIEW_PROMPT } = await import("../core/skill/index.js");
-    const { StandaloneLLMRunner } = await import("../adapters/standalone/llm-runner.js");
-    const { resolveStandaloneLlmForRuntime, LlmProviderResolveError } = await import("../adapters/standalone/llm-provider-resolver.js");
-
-    const llmCfg = this.config.llm;
-    if (!llmCfg?.baseUrl) {
-      throw new SkillCoreError("LLM_UNAVAILABLE", "LLM baseUrl not configured for skill extraction");
-    }
-    if ((llmCfg.provider ?? "openai") === "openai" && !llmCfg.apiKey) {
-      throw new SkillCoreError("LLM_UNAVAILABLE", "LLM apiKey not configured (provider=openai)");
-    }
-
-    let effective: import("../adapters/standalone/llm-runner.js").StandaloneLLMConfig;
-    try {
-      effective = resolveStandaloneLlmForRuntime(llmCfg, instanceId);
-    } catch (err) {
-      const msg = err instanceof LlmProviderResolveError ? err.message : String(err);
-      throw new SkillCoreError("LLM_UNAVAILABLE", `LLM provider resolve failed: ${msg}`);
-    }
-    this.logger.debug?.(
-      `[skill-extractor] resolved LLM: provider=${llmCfg.provider ?? "openai"}, model=${effective.model}, baseUrl=${effective.baseUrl}`,
-    );
-
-    const llmRunner = new StandaloneLLMRunner({
-      config: Object.fromEntries([
-        ["baseUrl", effective.baseUrl],
-        ["apiKey", effective.apiKey],
-        ["model", effective.model ?? "default"],
-        ["timeoutMs", effective.timeoutMs ?? 120_000],
-      ]) as import("../adapters/standalone/llm-runner.js").StandaloneLLMConfig,
-    });
-    const cfg = this.core.getResolvedSkillConfig();
-    return new SkillExtractorClass({
-      core: skillCore,
-      runner: llmRunner,
-      systemPrompt: SKILL_REVIEW_PROMPT,
-      maxIterations: cfg?.extraction.maxIterations ?? 5,
-      // 透传 archiveBytes 派生的 head/tail chars + 独立的 maxTokens，
-      // 让 skill.extraction.archiveBytes 与 skill.extraction.maxTokens 生效
-      // (yaml 里改完不用改代码)。cfg 缺失时 SkillExtractor 内部有默认。
-      headChars: cfg?.extraction.headChars,
-      tailChars: cfg?.extraction.tailChars,
-      maxTokens: cfg?.extraction.maxTokens,
-      prefixSkillsLimit: cfg?.extraction.prefixSkillsLimit,
-      logger: this.logger,
-    } as import("../core/skill/skill-extractor.js").ExtractorOptions);
-  }
-
-  /**
-   * 懒装 per-instance conversation-add：handler + worker + sink 一整套。
-   *
-   * 依赖：
-   *   - storage: 复用 memory 的 CosStorageBackend（resolveSkillCoreForInstance 里已 cache）
-   *   - redis: 复用 stateBackend 的 ioredis 客户端（skill:tasks-mutex / skill:extract-lock
-   *     用同一物理连接）
-   *   - skillCore/extractor: 走跟 handleExtract 相同的 per-instance factory
-   *   - metadataService: 兜底登记 skill asset
-   *
-   * keyPrefix 拼 memory 的 redis.keyPrefix，例如
-   * `tdai_memory_prod_v3:skill-conv` —— 跟老 skill 队列
-   * (`{prefix}:skill:*`) 字面不撞。
-   */
-  private ensureConversationAddForInstance(instanceId: string): Promise<WiredConversationAddHandler> {
-    // In-flight cache: 同 instanceId 并发请求共享同一个 handler wire promise。
-    // (worker 池是全局单例, 并发不再有 wire 出多个 worker 抢锁的问题)
-    const cached = this.conversationAddByInstance.get(instanceId);
-    if (cached) return cached;
-
-    const inflight = this.buildConversationAddForInstance(instanceId);
-    this.conversationAddByInstance.set(instanceId, inflight);
-    inflight.catch(() => {
-      if (this.conversationAddByInstance.get(instanceId) === inflight) {
-        this.conversationAddByInstance.delete(instanceId);
-      }
-    });
-    return inflight;
-  }
-
-  /**
-   * Standalone (sqlite) 版本的 in-flight cache 入口，语义与
-   * ensureConversationAddForInstance 完全一致，只是 build 走 standalone 路径。
+   * conversation-add 的 in-flight cache 入口（每 instanceId 一个 handler）。
    */
   private ensureConversationAddForStandalone(instanceId: string): Promise<WiredConversationAddHandler> {
     const cached = this.conversationAddByInstance.get(instanceId);
@@ -2200,8 +1917,7 @@ export class TdaiGateway {
    *
    * Resolver closure 复用现有 per-instance cache：
    *   - resolveBuffer  → resolveStorageForInstance + SkillBufferStorage
-   *   - resolveExtractor → buildSkillExtractorForInstance (service) 或
-   *     TdaiCore.getSkillExtractor (standalone)
+   *   - resolveExtractor → TdaiCore.getSkillExtractor
    *   - resolveSink → ensureMetadataService + SkillCoreSink
    */
   private async ensureSkillWorkerPool(): Promise<SkillWorkerPool | null> {
@@ -2213,7 +1929,6 @@ export class TdaiGateway {
     }
     const queue = this.ensureSkillSharedQueue();
     const gateway = this;
-    const isStandalone = this.config.deployMode !== "service";
 
     this.skillWorkerPool = new SkillWorkerPool({
       concurrency: skillCfg.worker.concurrency,
@@ -2230,15 +1945,10 @@ export class TdaiGateway {
         return new Cls({ storage });
       },
       resolveExtractor: async (instanceId: string): Promise<ISkillExtractor> => {
-        if (isStandalone) {
-          const raw = gateway.core.getSkillExtractor();
-          if (!raw) {
-            throw new Error(`[skill-worker-pool] standalone SkillExtractor unavailable (instance=${instanceId})`);
-          }
-          return createExtractorAdapter(raw, gateway.logger);
+        const raw = gateway.core.getSkillExtractor();
+        if (!raw) {
+          throw new Error(`[skill-worker-pool] SkillExtractor unavailable (instance=${instanceId})`);
         }
-        const skillCore = await gateway.resolveSkillCoreForInstance(instanceId);
-        const raw = await gateway.buildSkillExtractorForInstance(skillCore, instanceId);
         return createExtractorAdapter(raw, gateway.logger);
       },
       resolveSink: async (instanceId: string): Promise<SkillCandidatesSink> => {
@@ -2293,12 +2003,8 @@ export class TdaiGateway {
     // 但 wireConversationAddHandler 签名仍要求 extractor 参数 (兼容老 wireConversationAdd),
     // 传一个 noop 即可 —— handler 内部不会用 extractor, 只 worker 用。
 
-    // 1) storage: 复用 resolveSkillCoreForInstance 已建好的 per-instance COS adapter
-    await this.resolveSkillCoreForInstance(instanceId);
-    const storage = this.cosStorageCache?.get(instanceId);
-    if (!storage) {
-      throw new Error(`[skill-conversation-add] storage missing for instance=${instanceId} after resolveSkillCore`);
-    }
+    // 1) storage: per-instance local storage adapter (cached)
+    const storage = await this.resolveStorageForInstance(instanceId);
 
     // 2) queue: 全进程共享单例
     const queue = this.ensureSkillSharedQueue();
@@ -2369,9 +2075,9 @@ export class TdaiGateway {
 
   /**
    * 解析某实例的「内容侧」句柄（memory store + storage），用于清空 chat_memory
-   * 内容。两种模式都走各自既有的解析路径，保证与 /v2 数据面读写命中同一份数据：
-   *   - service（storePool + configProvider 就绪）：per-instance TCVDB + COS
-   *   - standalone：TdaiCore 的全局 VectorStore +本地 storage
+   * 内容。保证与 /v2 数据面读写命中同一份数据：
+   *   - storePool 就绪：per-instance SQLite + 本地 storage
+   *   - 否则：TdaiCore 的全局 VectorStore + 本地 storage
    *
    * 任一侧不可用时**抛错**而不是静默跳过 —— 归档 Agent 时若跳过内容清理，
    * 就会留下"资产已删、内容还在"的孤儿数据，正是本次要修的问题。
@@ -2381,11 +2087,8 @@ export class TdaiGateway {
   ): Promise<{ store: IMemoryStore; storage: StorageAdapter }> {
     let store: IMemoryStore | undefined;
 
-    if (this.storePool && this.configProvider) {
-      const vdbConfig = this.storePool.mode === "tcvdb"
-        ? await this.configProvider.resolveVdb(instanceId)
-        : null;
-      const pooled = await this.storePool.getStore(instanceId, vdbConfig);
+    if (this.storePool) {
+      const pooled = await this.storePool.getStore(instanceId);
       store = pooled.store;
     } else {
       store = this.core.getVectorStore();
@@ -2395,7 +2098,7 @@ export class TdaiGateway {
       throw new Error(`memory store unavailable for instance ${instanceId}, cannot clear chat memory content`);
     }
 
-    const storage = this.storePool && this.configProvider
+    const storage = this.storePool
       ? await this.resolveStorageForInstance(instanceId)
       : this.core.getStorage();
 
@@ -2409,54 +2112,19 @@ export class TdaiGateway {
   /**
    * Resolve per-instance StorageAdapter.
    *
-   * Two paths (both cached in `cosStorageCache` — the name is historical; it
-   * also holds LocalStorageBackend adapters in standalone mode):
-   *   - Standalone (sharedCosClient == null && deployMode==='standalone'):
-   *     LocalStorageBackend rooted at data.baseDir.
-   *   - Service: per-instance CosStorageBackend with `${pathPrefix}/${instanceId}/`.
-   *
-   * Both `/v2/*` (memory) and `/v3/skill/conversation/add` need per-instance
-   * storage; keeping this in one method keeps the fallback semantics identical
-   * on both paths.
+   * Backed by LocalStorageBackend rooted at `data.baseDir`, cached per
+   * instanceId. Both `/v2/*` (memory) and `/v3/skill/conversation/add` need
+   * per-instance storage; keeping this in one method keeps the semantics
+   * identical on both paths.
    */
   private async resolveStorageForInstance(instanceId: string): Promise<StorageAdapter> {
-    const cached = this.cosStorageCache?.get(instanceId);
+    const cached = this.storageCache?.get(instanceId);
     if (cached) return cached;
 
-    // Standalone mode: fall back to local storage (no COS needed)
-    if (!this.sharedCosClient && this.config.deployMode === "standalone") {
-      const localDir = this.config.data.baseDir;
-      const backend = new LocalStorageBackend({ rootDir: localDir, logger: this.logger });
-      const adapter = new StorageAdapter(backend);
-      if (!this.cosStorageCache) this.cosStorageCache = new Map();
-      this.cosStorageCache.set(instanceId, adapter);
-      return adapter;
-    }
-
-    if (!this.sharedCosClient) {
-      throw new Error(`SharedCosClient not initialized for instance ${instanceId}`);
-    }
-    if (!this.configProvider) {
-      throw new Error(`configProvider not initialized for instance ${instanceId}`);
-    }
-
-    // Get current COS config to determine prefix
-    const cosConfig = await this.configProvider.resolveCos();
-    if (!cosConfig?.cosUrl) {
-      throw new Error(`COS config not available for instance ${instanceId} (Shark returned null or empty CosUrl)`);
-    }
-
-    // Per-instance CosStorageBackend: lightweight, only holds prefix
-    const { CosStorageBackend } = await import("../integrations/cos/cos-backend.js");
-    const prefix = `${cosConfig.pathPrefix.replace(/\/$/, '')}/${instanceId}/`;
-    const backend = new CosStorageBackend({
-      sharedClient: this.sharedCosClient,
-      prefix,
-      logger: this.logger,
-    });
+    const backend = new LocalStorageBackend({ rootDir: this.config.data.baseDir, logger: this.logger });
     const adapter = new StorageAdapter(backend);
-    if (!this.cosStorageCache) this.cosStorageCache = new Map();
-    this.cosStorageCache.set(instanceId, adapter);
+    if (!this.storageCache) this.storageCache = new Map();
+    this.storageCache.set(instanceId, adapter);
     return adapter;
   }
 
@@ -2475,105 +2143,15 @@ export class TdaiGateway {
     }
   }
 
-  /**
-   * Initialize SharedCosClient with retry. Called at startup and lazily from resolveStorage.
-   * If already initialized, returns immediately.
-   */
-  private async initSharedCosClient(maxRetries = 3): Promise<void> {
-    if (this.sharedCosClient) return;
-    if (!this.configProvider) return;
-
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-      try {
-        const cosConfig = await this.configProvider.resolveCos();
-        if (!cosConfig?.cosUrl) {
-          this.logger.warn(`${TAG} COS config unavailable from Shark (attempt ${attempt}/${maxRetries})`);
-          if (attempt < maxRetries) {
-            await new Promise(r => setTimeout(r, attempt * 2000));
-            continue;
-          }
-          this.logger.error(`${TAG} COS init failed after ${maxRetries} attempts: Shark returned empty COS config`);
-          return;
-        }
-
-        const { CosStorageBackend, SharedCosClient } = await import("../integrations/cos/cos-backend.js");
-        const { CachedCredentialProvider, parseCosUrl } = await import("../core/storage/credential-provider.js");
-        const { bucket, region } = parseCosUrl(cosConfig.cosUrl);
-        const cosHost = cosConfig.cosUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-        const bucketPrefix = `${bucket}.`;
-        const endpointDomain = cosHost.startsWith(bucketPrefix) ? cosHost.slice(bucketPrefix.length) : undefined;
-        const isInternalDomain = endpointDomain?.includes("tencentcos.cn");
-        const internalDomain = isInternalDomain ? endpointDomain : `cos-internal.${region}.tencentcos.cn`;
-        const cosEndpointDomain = this.config.cos.domain || internalDomain;
-
-        const configProvider = this.configProvider;
-        const credentialProvider = new CachedCredentialProvider({
-          fetcher: async () => {
-            const fresh = await configProvider.resolveCos();
-            if (!fresh) throw new Error("Shark returned null COS config");
-            const parsed = parseCosUrl(fresh.cosUrl);
-            return Object.fromEntries([
-              ["secretId", fresh.tmpSecretId],
-              ["secretKey", fresh.tmpSecretKey],
-              ["token", fresh.tmpToken || undefined],
-              ["bucket", parsed.bucket],
-              ["region", parsed.region],
-              ["prefix", fresh.pathPrefix],
-              ["expiresAt", fresh.expirationTime ? new Date(fresh.expirationTime).getTime() : undefined],
-            ]);
-          },
-          cacheTtlMs: this.config.shark.cosBufferMs ?? 120000,
-          logger: this.logger,
-        });
-
-        this.sharedCosClient = new SharedCosClient({
-          credentialProvider,
-          logger: this.logger,
-          cosEndpointDomain,
-        });
-        await this.sharedCosClient.getClient();
-        this.logger.info(`${TAG} SharedCosClient initialized (bucket=${bucket}, domain=${cosEndpointDomain}, attempt=${attempt})`);
-        if (this.config.cos.generationLogRetentionDays > 0) {
-          try {
-            await this.sharedCosClient.ensureGenerationLogRetention(this.config.cos.generationLogRetentionDays);
-          } catch (error) {
-            this.logger.warn(
-              `${TAG} generation log lifecycle setup failed (non-fatal, retention=${this.config.cos.generationLogRetentionDays}d): ${error instanceof Error ? error.message : String(error)}`,
-            );
-          }
-        }
-
-        // Set Core default storage to COS
-        const defaultInstanceId = this.config.instanceId ?? "default";
-        const defaultPrefix = `${cosConfig.pathPrefix.replace(/\/$/, '')}/${defaultInstanceId}/`;
-        const cosBackend = new CosStorageBackend({
-          sharedClient: this.sharedCosClient,
-          prefix: defaultPrefix,
-          logger: this.logger,
-        });
-        this.core.setStorage(new StorageAdapter(cosBackend));
-        this.logger.info(`${TAG} Core default storage switched to COS (prefix=${defaultPrefix})`);
-        return;
-      } catch (err) {
-        this.logger.warn(`${TAG} COS init attempt ${attempt}/${maxRetries} failed: ${err instanceof Error ? err.message : String(err)}`);
-        if (attempt < maxRetries) {
-          await new Promise(r => setTimeout(r, attempt * 2000));
-        }
-      }
-    }
-    this.logger.error(`${TAG} SharedCosClient init failed after ${maxRetries} retries, L2/L3 tasks will fail until COS is available`);
-  }
 
   /**
    * Build a TaskExecutor that bridges Pipeline tasks to TdaiCore's existing L1/L2/L3 runners.
    *
    * Multi-instance aware: each task carries a instanceId in task.data.
-   * The executor resolves the per-instance VDB config from InstanceConfigProvider,
-   * then obtains the corresponding Store from StorePool before running the task.
+   * The executor obtains the corresponding Store from StorePool before running the task.
    */
   private buildTaskExecutor(): TaskExecutor {
     const core = this.core;
-    const configProvider = this.configProvider!;
     const storePool = this.storePool!;
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const gateway = this;
@@ -2581,57 +2159,17 @@ export class TdaiGateway {
     const resolveStore = async (task: TaskPayload) => {
       const instanceId = typeof task.data?.instanceId === "string" ? task.data.instanceId : undefined;
       if (!instanceId) {
-        throw new Error(`Task ${task.id} missing instanceId in service mode (task.data.instanceId is required)`);
+        throw new Error(`Task ${task.id} missing instanceId (task.data.instanceId is required)`);
       }
-      const vdbConfig = storePool.mode === "tcvdb"
-        ? await configProvider.resolveVdb(instanceId)
-        : null;
-      return storePool.getStore(instanceId, vdbConfig);
+      return storePool.getStore(instanceId);
     };
 
     const resolveStorage = async (task: TaskPayload) => {
       const instanceId = typeof task.data?.instanceId === "string" ? task.data.instanceId : undefined;
       if (!instanceId) {
-        throw new Error(`Task ${task.id} missing instanceId in service mode (task.data.instanceId is required)`);
+        throw new Error(`Task ${task.id} missing instanceId (task.data.instanceId is required)`);
       }
-
-      // Standalone mode: use local storage (no COS needed)
-      if (!gateway.sharedCosClient && gateway.config.deployMode === "standalone") {
-        const cached = gateway.cosStorageCache?.get(instanceId);
-        if (cached) return cached;
-        const localDir = gateway.config.data.baseDir;
-        const backend = new LocalStorageBackend({ rootDir: localDir, logger: gateway.logger });
-        const adapter = new StorageAdapter(backend);
-        if (!gateway.cosStorageCache) gateway.cosStorageCache = new Map();
-        gateway.cosStorageCache.set(instanceId, adapter);
-        return adapter;
-      }
-
-      // Lazy-init COS if not yet initialized (startup may have failed)
-      if (!gateway.sharedCosClient) {
-        await gateway.initSharedCosClient();
-      }
-
-      if (!gateway.sharedCosClient) {
-        throw new Error(`SharedCosClient not initialized for worker task ${task.id} (instance=${instanceId})`);
-      }
-      const cached = gateway.cosStorageCache?.get(instanceId);
-      if (cached) return cached;
-      const cosConfig = await configProvider.resolveCos();
-      if (!cosConfig) {
-        throw new Error(`COS config not available for worker task ${task.id} (instance=${instanceId}, Shark returned null)`);
-      }
-      const { CosStorageBackend } = await import("../integrations/cos/cos-backend.js");
-      const prefix = `${cosConfig.pathPrefix.replace(/\/$/, '')}/${instanceId}/`;
-      const backend = new CosStorageBackend({
-        sharedClient: gateway.sharedCosClient,
-        prefix,
-        logger: gateway.logger,
-      });
-      const adapter = new StorageAdapter(backend);
-      if (!gateway.cosStorageCache) gateway.cosStorageCache = new Map();
-      gateway.cosStorageCache.set(instanceId, adapter);
-      return adapter;
+      return gateway.resolveStorageForInstance(instanceId);
     };
 
     /**

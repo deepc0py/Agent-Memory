@@ -63,7 +63,7 @@ export function registerOffloadClient(api: OpenClawPluginApi, userConfig: Partia
   });
 
   try {
-    const result = api.registerContextEngine("memory-tencentdb", () => engine) as any;
+    const result = api.registerContextEngine("agent-memory", () => engine) as any;
     if (result?.ok === false) {
       logger.error(
         `[offload-client] Context Engine slot occupied by "${result.existingOwner ?? "unknown"}". ` +

@@ -1,4 +1,4 @@
-# TencentDB-Agent-Memory
+# Agent-Memory
 
 AI Agent 长期记忆服务，为任意 Agent 框架提供四层渐进式记忆能力（L0 对话 → L1 原子记忆 → L2 场景归纳 → L3 用户画像）。
 
@@ -6,7 +6,7 @@ AI Agent 长期记忆服务，为任意 Agent 框架提供四层渐进式记忆�
 
 | 项目 | 值 |
 |------|---|
-| 镜像名 | `tencentdb-agent-memory` |
+| 镜像名 | `agent-memory` |
 | 基础镜像 | `node:22-slim` |
 | 大小 | ~920MB |
 | 端口 | 8420 |
@@ -20,7 +20,7 @@ AI Agent 长期记忆服务，为任意 Agent 框架提供四层渐进式记忆�
 ### 1. 构建镜像
 
 ```bash
-docker build -t tencentdb-agent-memory:latest .
+docker build -t agent-memory:latest .
 ```
 
 ### 2. 准备配置文件
@@ -51,7 +51,7 @@ docker run -d --name agent-memory \
   -v $(pwd)/tdai-gateway.yaml:/data/config/tdai-gateway.yaml:ro \
   -e TDAI_LLM_API_KEY=sk-your-key \
   -p 8420:8420 \
-  tencentdb-agent-memory:latest
+  agent-memory:latest
 ```
 
 **Service 模式（需要 Redis）：**
@@ -60,22 +60,12 @@ docker run -d --name agent-memory \
 # 启动 Redis（如果没有远端 Redis）
 docker run -d --name redis -p 6379:6379 redis:7-alpine
 
-# 启动 mock-shark（本地提供 VDB/COS 凭证）
-VDB_ENDPOINT=http://your-vdb:8100 \
-VDB_API_KEY=xxx \
-VDB_DATABASE=your-db \
-COS_BUCKET=your-bucket \
-COS_REGION=ap-guangzhou \
-COS_SECRET_ID=xxx \
-COS_SECRET_KEY=xxx \
-npx tsx scripts/mock-shark-server.ts &
-
 # 启动 Memory Service
 docker run -d --name agent-memory \
   -v $(pwd)/tdai-gateway.real.yaml:/data/config/tdai-gateway.yaml:ro \
   -e TDAI_LLM_API_KEY=sk-your-key \
   -p 8420:8420 \
-  tencentdb-agent-memory:latest
+  agent-memory:latest
 ```
 
 **Docker Compose 一键启动（含 Redis）：**
@@ -132,16 +122,14 @@ server:
   host: "0.0.0.0"
 
 llm:                         # LLM API (OpenAI 兼容)
-  baseUrl: "https://api.lkeap.cloud.tencent.com/v1"
+  baseUrl: "https://api.openai.com/v1"
   apiKey: "${TDAI_LLM_API_KEY}"
-  model: "deepseek-v3.2"
+  model: "gpt-4o"
 
 redis:                       # Redis (service 模式必需)
   host: "redis:6379"
   keyPrefix: "tdai_memory"
 
-shark:                       # Shark 配置中心 (下发 VDB/COS 凭证)
-  baseUrl: "http://shark:8000"
 
 scanner:                     # Timer Scanner
   intervalMs: 500
@@ -173,11 +161,9 @@ memory:                      # 记忆引擎调参
 | `REDIS_PORT` | `redis.port` | `6379` | Redis 端口 |
 | `REDIS_PASSWORD` | `redis.password` | — | Redis 密码 |
 | `REDIS_KEY_PREFIX` | `redis.keyPrefix` | `tdai_memory` | Key 前缀 |
-| `SHARK_BASE_URL` | `shark.baseUrl` | — | Shark 地址 |
 | `STATE_BACKEND` | `stateBackend` | 自动 | `redis` / `local` |
 | `SCANNER_INTERVAL_MS` | `scanner.intervalMs` | `500` | 扫描间隔 |
 | `WORKER_POLL_MS` | `worker.pollMs` | `200` | Worker 轮询 |
-| `COS_DOMAIN` | `cos.domain` | — | COS 内网域名 |
 
 ## K8s / TKE 部署
 
@@ -223,7 +209,7 @@ volumes:
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                 TencentDB Agent Memory               │
+│                 Agent Memory               │
 │                                                      │
 │  ┌──────────┐  ┌──────────────┐  ┌───────────────┐  │
 │  │ Gateway  │  │ TimerScanner │  │ PipelineWorker│  │
@@ -235,15 +221,15 @@ volumes:
 │  └───────────────────────────────────────────────┘  │
 │       │                                              │
 │  ┌────▼───────────┐  ┌────────────┐  ┌───────────┐  │
-│  │  TdaiCore      │  │ StorePool  │  │ COS       │  │
-│  │  L0→L1→L2→L3   │  │ VDB 连接池 │  │ 对象存储  │  │
+│  │  TdaiCore      │  │ StorePool  │  │ Storage   │  │
+│  │  L0→L1→L2→L3   │  │ SQLite 池  │  │ 本地文件  │  │
 │  └────────────────┘  └────────────┘  └───────────┘  │
 └─────────────────────────────────────────────────────┘
          │                    │               │
-    ┌────▼────┐         ┌────▼────┐     ┌────▼────┐
-    │  LLM    │         │  TCVDB  │     │  COS    │
-    │ API     │         │ 向量库   │     │ 对象存储│
-    └─────────┘         └─────────┘     └─────────┘
+    ┌────▼────┐         ┌────▼─────┐    ┌────▼────┐
+    │  LLM    │         │ SQLite + │    │ 本地文件 │
+    │ API     │         │ sqlite-vec│   │ 系统     │
+    └─────────┘         └──────────┘    └─────────┘
 ```
 
 ## 文件结构
@@ -257,10 +243,9 @@ volumes:
 │   ├── tdai-gateway.service.yaml        # Service 配置模板
 │   ├── tdai-gateway.real.yaml           # 本地测试配置 (连真实服务)
 │   ├── deploy/k8s/tdai-memory.yaml      # K8s/TKE 部署清单
-│   ├── scripts/mock-shark-server.ts     # Mock Shark (本地开发)
 │   └── src/gateway/server.ts            # 服务入口
 ```
 
 ## License
 
-Proprietary — Tencent Cloud
+[MIT](./LICENSE) — Copyright © 2026 Tencent. See LICENSE for terms.

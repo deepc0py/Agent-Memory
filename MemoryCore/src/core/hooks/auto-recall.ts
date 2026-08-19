@@ -229,11 +229,12 @@ async function performAutoRecallCore(params: {
   try {
     const sceneIndex = await readSceneIndex(profileDataDir, profileStorage);
     if (sceneIndex.length > 0) {
-      const useCos = profileStorage?.type === "cos";
-      sceneNavigation = generateSceneNavigation(sceneIndex, profileDataDir, useCos);
+      // Storage is a local filesystem backend, so scene blocks are reachable
+      // by absolute path with a plain read — no storage tool indirection.
+      sceneNavigation = generateSceneNavigation(sceneIndex, profileDataDir, false);
       logger?.debug?.(
         `${TAG} Scene navigation generated: ${sceneIndex.length} scenes ` +
-        `(scope=${profileScope}, useCos=${useCos})`,
+        `(scope=${profileScope})`,
       );
     }
   } catch {
@@ -383,7 +384,7 @@ interface SearchTiming {
 interface SearchResult {
   lines: string[];
   timing: SearchTiming;
-  /** Per-line similarity scores (parallel to `lines`). Only populated on TCVDB nativeHybridSearch path. */
+  /** Per-line similarity scores (parallel to `lines`). Only populated on the native hybrid-search path. */
   scores?: number[];
 }
 
@@ -497,7 +498,7 @@ async function searchMemories(
       return { lines, timing: { ftsMs: 0, embeddingMs: performance.now() - tEmb, ftsHits: 0, embeddingHits: lines.length } };
     }
 
-    // Hybrid: if the store natively supports hybrid search (e.g. TCVDB does
+    // Hybrid: if the store natively supports hybrid search (SQLite does not
     // server-side dense + sparse + RRF in a single API call), short-circuit
     // to avoid a redundant second HTTP request and a wasted local embed().
     if (vectorStore?.getCapabilities().nativeHybridSearch) {

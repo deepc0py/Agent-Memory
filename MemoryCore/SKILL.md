@@ -1,6 +1,6 @@
 ---
-name: openclaw-memory-tencentdb-setup
-description: 用于在 OpenClaw 环境中安装、配置并验证 @tencentdb-agent-memory/memory-tencentdb 插件。当用户提到"安装记忆插件""配置 memory-tencentdb""开启长期记忆/召回"或出现相关报错时应触发。
+name: openclaw-agent-memory-setup
+description: 用于在 OpenClaw 环境中安装、配置并验证 @agent-memory/memory-core 插件。当用户提到"安装记忆插件""配置 agent-memory""开启长期记忆/召回"或出现相关报错时应触发。
 version: 1.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0
 
 ## 适用场景
 
-- 用户要求在 OpenClaw 中安装或启用 `memory-tencentdb`
+- 用户要求在 OpenClaw 中安装或启用 `agent-memory`
 - 用户需要配置召回、提取、画像、清理等参数
 - 用户反馈"插件已装但无记忆 / 无召回 / 无向量检索"
 
@@ -42,13 +42,13 @@ node -v
 执行安装命令：
 
 ```bash
-openclaw plugins install @tencentdb-agent-memory/memory-tencentdb
+openclaw plugins install @agent-memory/memory-core
 ```
 
 如已安装则执行更新：
 
 ```bash
-openclaw plugins update memory-tencentdb
+openclaw plugins update agent-memory
 ```
 
 ### 3) 写入最小配置
@@ -57,7 +57,7 @@ openclaw plugins update memory-tencentdb
 
 ```json
 {
-  "memory-tencentdb": {
+  "agent-memory": {
     "enabled": true
   }
 }
@@ -80,7 +80,7 @@ openclaw plugins update memory-tencentdb
 
 ```json
 {
-  "memory-tencentdb": {
+  "agent-memory": {
     "capture": {
       "enabled": true,
       "excludeAgents": [],
@@ -169,7 +169,7 @@ openclaw gateway restart
 
 ## 故障排查速查
 
-- 插件无日志：检查 `openclaw.json` 中 `memory-tencentdb.enabled` 是否为 `true`，并确认已重启 Gateway。
+- 插件无日志：检查 `openclaw.json` 中 `agent-memory.enabled` 是否为 `true`，并确认已重启 Gateway。
 - 有记录无召回：检查 `recall.enabled`、`scoreThreshold` 是否过高。
 - 无向量结果：检查 `embedding` 四元组（`apiKey/baseUrl/model/dimensions`）是否齐全。
 - 清理过猛导致历史过少：检查 `l0l1RetentionDays` 与 `allowAggressiveCleanup`。
@@ -179,14 +179,14 @@ openclaw gateway restart
 
 - 将 `apiKey` 视为敏感信息；不在聊天、日志、截图中明文扩散。
 - 优先使用环境变量注入密钥；配置示例中仅保留占位符。
-- 仅修改 `memory-tencentdb` 对应配置段，避免覆盖用户其它插件配置。
+- 仅修改 `agent-memory` 对应配置段，避免覆盖用户其它插件配置。
 
 ## 完成定义（Definition of Done）
 
 在结束任务前，必须同时满足：
 
 - 插件安装/更新命令执行成功
-- `openclaw.json` 已存在有效 `memory-tencentdb` 配置
+- `openclaw.json` 已存在有效 `agent-memory` 配置
 - Gateway 已重启
 - `[memory-tdai]` 日志可见
 - 数据目录与关键文件已生成
@@ -196,6 +196,6 @@ openclaw gateway restart
 
 可在完成后向用户输出：
 
-- 已完成 `memory-tencentdb` 安装与配置，并重启 Gateway。
+- 已完成 `agent-memory` 安装与配置，并重启 Gateway。
 - 已验证日志与数据目录生效，记忆链路可用。
 - 如需下一步优化，可继续调优 `recall.scoreThreshold`、`pipeline.everyNConversations`、`persona.triggerEveryN` 与 `embedding` 模型参数。

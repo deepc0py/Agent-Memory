@@ -1,7 +1,7 @@
 FROM node:22-slim AS base
 
 # apt 源默认走 Debian 官方，公网可直接构建。内网构建加速：
-#   docker build --build-arg APT_MIRROR=mirrors.tencent.com .
+#   docker build --build-arg APT_MIRROR=<host> .
 ARG APT_MIRROR=deb.debian.org
 RUN if [ "$APT_MIRROR" != "deb.debian.org" ]; then \
       sed -i "s|deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list.d/debian.sources 2>/dev/null || \

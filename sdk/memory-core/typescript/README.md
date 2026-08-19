@@ -1,6 +1,6 @@
-# @tencentdb-agent-memory/memory-sdk-ts-v2
+# @agent-memory/memory-sdk
 
-TypeScript SDK for **TencentDB Agent Memory** — v3 strict-isolation data-plane
+TypeScript SDK for **Agent Memory** — v3 strict-isolation data-plane
 API + `/v3/skill/*` + `/v3/meta/*` metadata management.
 
 - 默认 `MemoryClient` 就是 v3 严格 isolation 版本（构造时必须传 `teamId` /
@@ -11,13 +11,13 @@ API + `/v3/skill/*` + `/v3/meta/*` metadata management.
 ## Install
 
 ```bash
-npm install @tencentdb-agent-memory/memory-sdk-ts-v2
+npm install @agent-memory/memory-sdk
 ```
 
 ## Quick Start
 
 ```typescript
-import { MemoryClient } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+import { MemoryClient } from "@agent-memory/memory-sdk";
 
 const client = new MemoryClient({
   endpoint: "http://127.0.0.1:8420",
@@ -121,7 +121,7 @@ if (!res.all_cleared) {
 ## Custom Prompt and generation provenance
 
 ```typescript
-import { MemoryGenerationLogClient, MemoryPromptClient } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+import { MemoryGenerationLogClient, MemoryPromptClient } from "@agent-memory/memory-sdk";
 
 const config = { endpoint, apiKey, serviceId };
 const prompts = new MemoryPromptClient({ ...config, teamId: "team-1", agentId: "agent-1" });
@@ -170,7 +170,7 @@ const settings = await prompts.listSettings({
 Bearer + `x-tdai-service-id`, optional `x-tdai-user-key`.
 
 ```typescript
-import { MetadataClient } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+import { MetadataClient } from "@agent-memory/memory-sdk";
 
 const meta = new MetadataClient({
   endpoint: "http://127.0.0.1:8420",
@@ -227,7 +227,7 @@ Return types: `KnowledgeEntity` / `KnowledgeListResult { items, total }` /
 All non-zero `code` responses throw `TDAMError`:
 
 ```typescript
-import { TDAMError } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+import { TDAMError } from "@agent-memory/memory-sdk";
 
 try {
   await client.readCore();

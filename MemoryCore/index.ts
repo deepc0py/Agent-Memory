@@ -25,9 +25,8 @@ import type { OpenClawPluginApi } from "openclaw/plugin-sdk/core";
 import registerClientOpenClawPlugin from "./openclaw-plugin/index.js";
 import { parseConfig } from "./src/config.js";
 import type { MemoryTdaiConfig } from "./src/config.js";
-import { executeReadCos, READ_COS_TOOL_SCHEMA, READ_COS_TOOL_NAME, READ_COS_TOOL_DESCRIPTION } from "./src/core/tools/read-cos.js";
+import { executeReadFile, READ_FILE_TOOL_SCHEMA, READ_FILE_TOOL_NAME, READ_FILE_TOOL_DESCRIPTION } from "./src/core/tools/read-file.js";
 import { LocalStorageBackend } from "./src/core/storage/local-backend.js";
-import { StaticCredentialProvider } from "./src/core/storage/credential-provider.js";
 import type { IStorageBackend } from "./src/core/storage/types.js";
 import { registerOffload } from "./src/offload/index.js";
 import { registerOffloadClient } from "./src/offload-client/index.js";
@@ -37,7 +36,6 @@ import {
 } from "./src/utils/clean-context-runner.js";
 import { SessionFilter } from "./src/utils/session-filter.js";
 import { LocalMemoryCleaner } from "./src/utils/memory-cleaner.js";
-import { readCosToolEnvConfig } from "./src/utils/env-config.js";
 import { registerMemoryTdaiCli } from "./src/cli/index.js";
 import { initDataDirectories, resetStores } from "./src/utils/pipeline-factory.js";
 import { getOrCreateInstanceId, initReporter, report, resetReporter } from "./src/core/report/reporter.js";
@@ -179,7 +177,7 @@ export default function register(api: OpenClawPluginApi) {
   const rawPluginConfigForMode = api.pluginConfig as Record<string, unknown> | undefined;
   const adapterMode = resolveOpenClawAdapterMode(rawPluginConfigForMode);
   if (adapterMode === "client") {
-    api.logger.info?.(`${TAG} mode=client: delegating to memory-tencentdb-client adapter`);
+    api.logger.info?.(`${TAG} mode=client: delegating to agent-memory client adapter`);
     return registerClientOpenClawPlugin(api as any);
   }
 
@@ -543,74 +541,17 @@ export default function register(api: OpenClawPluginApi) {
     { name: "tdai_conversation_search" },
   );
 
-  // tdai_read_cos — Agent-callable tool for reading files from COS/local storage
+  // tdai_read_file — Agent-callable tool for reading stored memory files
   {
-    // Read COS config from {pluginDataDir}/cos.env
-    // Format: KEY=VALUE per line (standard .env)
-    const cosEnvPath = path.join(pluginDataDir, "cos.env");
-    const cosEnv: Record<string, string> = {};
-
-    if (fs.existsSync(cosEnvPath)) {
-      const lines = fs.readFileSync(cosEnvPath, "utf-8").split("\n");
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith("#")) continue;
-        const eqIdx = trimmed.indexOf("=");
-        if (eqIdx > 0) {
-          cosEnv[trimmed.slice(0, eqIdx).trim()] = trimmed.slice(eqIdx + 1).trim();
-        }
-      }
-    }
-
-    // Priority: env vars > cos.env file
-    const {
-      cosSecretId,
-      cosSecretKey,
-      cosBucket,
-      cosRegion,
-      cosPrefix,
-      cosDomain,
-    } = readCosToolEnvConfig(cosEnv);
-
-    // Lazily resolve the storage backend on first call. Optional COS support
-    // is loaded dynamically; when unavailable, the tool falls back to local
-    // storage. The resolution is cached so subsequent calls are zero-cost.
+    // Lazily resolve the storage backend on first call, then cache it so
+    // subsequent calls are zero-cost.
     let storagePromise: Promise<IStorageBackend> | null = null;
-    const resolveReadCosStorage = (): Promise<IStorageBackend> => {
+    const resolveReadFileStorage = (): Promise<IStorageBackend> => {
       if (storagePromise) return storagePromise;
       storagePromise = (async (): Promise<IStorageBackend> => {
-        if (cosSecretId && cosSecretKey && cosBucket) {
-          try {
-            const cosBackendModulePath = ["./src/integrations/cos", "cos-backend.js"].join("/");
-            const { CosStorageBackend } = await import(cosBackendModulePath) as {
-              CosStorageBackend: new (options: any) => IStorageBackend;
-            };
-            const backend = new CosStorageBackend({
-              credentialProvider: new StaticCredentialProvider({
-                secretId: cosSecretId,
-                secretKey: cosSecretKey,
-                bucket: cosBucket,
-                region: cosRegion,
-                prefix: cosPrefix,
-              }),
-              logger: api.logger,
-              cosEndpointDomain: cosDomain,
-            });
-            api.logger.info(`${TAG} read_cos: using COS backend (bucket=${cosBucket}, prefix=${cosPrefix})`);
-            return backend;
-          } catch (err) {
-            const storageDataDir = path.join(pluginDataDir, "cos-storage");
-            const backend = new LocalStorageBackend({ rootDir: storageDataDir, logger: api.logger });
-            api.logger.warn(
-              `${TAG} read_cos: COS integration not available (${err instanceof Error ? err.message : String(err)}), ` +
-              `falling back to local backend (${storageDataDir}).`,
-            );
-            return backend;
-          }
-        }
-        const storageDataDir = path.join(pluginDataDir, "cos-storage");
+        const storageDataDir = path.join(pluginDataDir, "file-storage");
         const backend = new LocalStorageBackend({ rootDir: storageDataDir, logger: api.logger });
-        api.logger.info(`${TAG} read_cos: no COS credentials, using local backend (${storageDataDir}). Place cos.env in ${pluginDataDir} to enable COS.`);
+        api.logger.info(`${TAG} read_file: using local backend (${storageDataDir}).`);
         return backend;
       })();
       return storagePromise;
@@ -618,30 +559,30 @@ export default function register(api: OpenClawPluginApi) {
 
     api.registerTool(
       {
-        name: READ_COS_TOOL_NAME,
-        label: "Read COS File",
-        description: READ_COS_TOOL_DESCRIPTION,
-        parameters: READ_COS_TOOL_SCHEMA,
+        name: READ_FILE_TOOL_NAME,
+        label: "Read Memory File",
+        description: READ_FILE_TOOL_DESCRIPTION,
+        parameters: READ_FILE_TOOL_SCHEMA,
         async execute(_toolCallId: string, params: Record<string, unknown>) {
           const startMs = Date.now();
           const filePath = String(params.path ?? "");
 
-          api.logger.debug?.(`${TAG} [tool] tdai_read_cos called: path="${filePath}"`);
+          api.logger.debug?.(`${TAG} [tool] tdai_read_file called: path="${filePath}"`);
 
-          const readCosStorage = await resolveReadCosStorage();
-          const result = await executeReadCos(
+          const readFileStorage = await resolveReadFileStorage();
+          const result = await executeReadFile(
             { path: filePath },
-            readCosStorage,
+            readFileStorage,
             api.logger,
           );
 
           const elapsedMs = Date.now() - startMs;
           api.logger.debug?.(
-            `${TAG} [tool] tdai_read_cos completed (${elapsedMs}ms): ` +
+            `${TAG} [tool] tdai_read_file completed (${elapsedMs}ms): ` +
             `success=${result.success}, size=${result.size}`,
           );
           report("tool_call", {
-            tool: "tdai_read_cos",
+            tool: "tdai_read_file",
             path: filePath,
             durationMs: elapsedMs,
             success: result.success,
@@ -662,10 +603,10 @@ export default function register(api: OpenClawPluginApi) {
           }
         },
       },
-      { name: READ_COS_TOOL_NAME },
+      { name: READ_FILE_TOOL_NAME },
     );
 
-    api.logger.info(`${TAG} Registered tool: tdai_read_cos (storage backend resolved lazily on first call)`);
+    api.logger.info(`${TAG} Registered tool: tdai_read_file (storage backend resolved lazily on first call)`);
   }
   } else {
     api.logger.debug?.(`${TAG} Memory tools (tdai_memory_search, tdai_conversation_search) not registered — memory features disabled`);

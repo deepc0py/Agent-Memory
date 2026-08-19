@@ -61,17 +61,14 @@ initAuth(config.auth);
 // ── Register internal service accounts (bypass whole pipeline on match) ──────
 initSystemUsers(config.systemUsers);
 
-// ── Initialize ProxyStorage (dynamic import cost-guard for kernel-sts COS) ──
-// 必须 await —— dynamic import 是 async 的；不 await 直接进 createApp 会
-// 让首个 cos 请求 fallback 到 sqlite（backend 已经拿到但 _kernelStsFactory null）
+// ── Initialize ProxyStorage ─────────────────────────────────────────────────
 await initProxyStorage(config.storage);
 const effectiveStorage = getEffectiveBackend();
-if (config.storage.enabled && config.storage.backend === "cos" && effectiveStorage.effective !== "cos") {
+if (config.storage.enabled && effectiveStorage.effective !== effectiveStorage.requested) {
   log.warn("storage.degraded", {
     requested: effectiveStorage.requested,
     effective: effectiveStorage.effective,
     reason: effectiveStorage.error,
-    note: "cost-guard submodule missing or shark unreachable — cos falling back",
   });
 }
 

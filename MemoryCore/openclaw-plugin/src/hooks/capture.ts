@@ -6,12 +6,12 @@
  *   4. Sanitize text + strip code blocks (assistant) + filter noise
  *   5. POST the cleaned messages to the gateway via SDK addConversation (/v3)
  *
- * Mirrors the structural cleanup in extensions/memory-tencentdb/src/core/conversation/l0-recorder.ts
+ * Mirrors the structural cleanup in extensions/agent-memory/src/core/conversation/l0-recorder.ts
  * (recordConversation), but does not write any local JSONL — the server is
  * authoritative for L0 storage.
  */
 
-import type { MemoryClient } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+import type { MemoryClient } from "@agent-memory/memory-sdk";
 import { sanitizeText, stripCodeBlocks, shouldCaptureL0 } from "../sanitize.js";
 
 const TAG = "[memory-client-v3][capture]";

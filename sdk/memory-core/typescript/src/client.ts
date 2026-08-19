@@ -6,7 +6,7 @@
  */
 
 export interface MemoryClientConfig {
-  /** Base URL, e.g. `https://memory.tencentyun.com` */
+  /** Base URL, e.g. `https://memory.example.com` */
   endpoint: string;
   /** Bearer token */
   apiKey: string;

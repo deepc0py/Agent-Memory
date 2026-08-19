@@ -2,7 +2,7 @@
  * Memory Store Abstraction Layer — Core Types & Interfaces.
  *
  * This module defines the storage contracts that all backend implementations
- * (SQLite local, Tencent Cloud VectorDB, etc.) must satisfy.
+ * (SQLite local, or a remote vector store) must satisfy.
  *
  * Design principles:
  * 1. **Backend-agnostic**: Upper-layer modules (hooks, tools, pipeline, record)
@@ -11,7 +11,7 @@
  *    are expressed as capability flags so callers can gracefully degrade.
  * 3. **Fault-tolerant**: All methods return empty results or `false` on
  *    failure rather than throwing, unless explicitly documented otherwise.
- * 4. **Sync-first**: Matches current SQLite DatabaseSync usage. TCVDB backend
+ * 4. **Sync-first**: Matches current SQLite DatabaseSync usage. A remote backend
  *    adapts internally without changing these signatures.
  */
 
@@ -252,7 +252,7 @@ export interface StoreCapabilities {
   vectorSearch: boolean;
   /** Whether FTS (full-text keyword) search is available. */
   ftsSearch: boolean;
-  /** Whether native hybrid search is supported (e.g., TCVDB hybridSearch). */
+  /** Whether the backend supports native hybrid search. */
   nativeHybridSearch: boolean;
   /** Whether the store supports sparse vectors (BM25 encoding). */
   sparseVectors: boolean;
@@ -482,7 +482,6 @@ export interface KnowledgeListResult {
  *
  * Implementations:
  * - `SqliteMemoryStore` (sqlite.ts) — local SQLite + sqlite-vec + FTS5
- * - `TcvdbMemoryStore` (tcvdb.ts) — Tencent Cloud VectorDB (future)
  *
  * All methods are fault-tolerant: they return empty results or `false` on
  * failure rather than throwing, unless explicitly documented otherwise.

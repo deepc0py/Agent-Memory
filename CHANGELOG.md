@@ -1,6 +1,6 @@
 # Changelog
 
-本文件记录 **TencentDB Agent Memory** 的显著变更，格式遵循
+本文件记录 **Agent Memory** 的显著变更，格式遵循
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [Semantic Versioning](https://semver.org/)。
 
@@ -108,7 +108,7 @@
 
 ```bash
 git clone https://github.com/Tencent/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+cd Agent-Memory/deploy/global-images
 cp .env.example .env && $EDITOR .env    # 填入两组 LLM 参数
 ./start-all.sh                          # 一键起
 ```
@@ -121,10 +121,10 @@ cp .env.example .env && $EDITOR .env    # 填入两组 LLM 参数
 
 ### 🧰 官方 SDK
 
-- **TypeScript** — `@tencentdb-agent-memory/memory-sdk-ts-v2`
+- **TypeScript** — `@agent-memory/memory-sdk`
 
   ```ts
-  import { MemoryClient, SkillClient, MetadataClient } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+  import { MemoryClient, SkillClient, MetadataClient } from "@agent-memory/memory-sdk";
 
   const memory = new MemoryClient({
     endpoint, apiKey, serviceId,
@@ -138,8 +138,8 @@ cp .env.example .env && $EDITOR .env    # 填入两组 LLM 参数
 - **Python** — `pip install tencentdb-agent-memory-sdk-python`
 
   ```python
-  from tencentdb_agent_memory import MemoryClient                     # 默认（v2 兼容）
-  from tencentdb_agent_memory.v3 import MemoryClient, MetadataClient, SkillClient
+  from agent_memory import MemoryClient                     # 默认（v2 兼容）
+  from agent_memory.v3 import MemoryClient, MetadataClient, SkillClient
   ```
 
 ### 📖 文档
@@ -152,7 +152,7 @@ cp .env.example .env && $EDITOR .env    # 填入两组 LLM 参数
 ## [2.0.0-beta.1] — 2026-07-21
 
 首次公开发布。SemVer 从 `2.0.0-beta.1` 起步（npm 包名迁移到 `-v2` 后缀：
-`@tencentdb-agent-memory/memory-tencentdb-v2`、`memory-sdk-ts-v2`）。
+`@agent-memory/memory-core-v2`、`memory-sdk-ts-v2`）。
 Docker 镜像 tag 独立于 npm 版本，本次镜像发的是 `:1.0.0-beta.1`。
 
 > **产品定位**：让 Agent 的经验、文档、代码沉淀成可复用资产，让下一位 Agent
@@ -202,7 +202,7 @@ Docker 镜像 tag 独立于 npm 版本，本次镜像发的是 `:1.0.0-beta.1`�
 
 ```bash
 git clone https://github.com/Tencent/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+cd Agent-Memory/deploy/global-images
 cp .env.example .env && $EDITOR .env    # 填入两组 LLM 参数
 ./start-all.sh                          # 一键起
 ```
@@ -215,10 +215,10 @@ cp .env.example .env && $EDITOR .env    # 填入两组 LLM 参数
 
 ### 🧰 官方 SDK
 
-- **TypeScript** — `@tencentdb-agent-memory/memory-sdk-ts-v2`
+- **TypeScript** — `@agent-memory/memory-sdk`
 
   ```ts
-  import { MemoryClient, SkillClient, MetadataClient } from "@tencentdb-agent-memory/memory-sdk-ts-v2";
+  import { MemoryClient, SkillClient, MetadataClient } from "@agent-memory/memory-sdk";
 
   const memory = new MemoryClient({
     endpoint, apiKey, serviceId,
@@ -232,6 +232,6 @@ cp .env.example .env && $EDITOR .env    # 填入两组 LLM 参数
 - **Python** — `pip install tencentdb-agent-memory-sdk-python`
 
   ```python
-  from tencentdb_agent_memory import MemoryClient                     # 默认（v2 兼容）
-  from tencentdb_agent_memory.v3 import MemoryClient, MetadataClient, SkillClient
+  from agent_memory import MemoryClient                     # 默认（v2 兼容）
+  from agent_memory.v3 import MemoryClient, MetadataClient, SkillClient
   ```

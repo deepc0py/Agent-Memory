@@ -34,7 +34,7 @@ export interface PublicInstance {
   instance_id: string;
   name: string;
   /**
-   * Panel 后端 → Kernel 的转发地址（如 https://memory.ap-beijing.tencenttdai.com）。
+   * Panel 后端 → Kernel 的转发地址（如 https://memory.example.com）。
    * 不是 secret —— CodeBuddy / ClaudeCode CLI 用户历史上也拿它去配 baseUrl；
    * 前端不能硬编码，每个实例的 endpoint 都不同（dev/staging/prod）。
    * `api_key` 是 secret，不下发。

@@ -1,5 +1,5 @@
 {
-  "name": "@tencentdb-agent-memory/knowledge-service",
+  "name": "@agent-memory/knowledge-service",
   "version": "0.1.0",
   "description": "Standalone knowledge service — Code-Graph + LLM-Wiki engine for user-side deployment",
   "type": "module",

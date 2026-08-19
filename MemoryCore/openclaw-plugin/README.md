@@ -1,4 +1,4 @@
-# OpenClaw Adapter for TencentDB Agent Memory (v3)
+# OpenClaw Adapter for Agent Memory (v3)
 
 [简体中文](./README_CN.md) · English
 
@@ -6,8 +6,8 @@ This directory is the **OpenClaw client adapter** for Memory Gateway **`/v3/*`**
 
 | Item | Value |
 |------|--------|
-| Plugin ID | `memory-tencentdb-client` (same historical ID; implementation is v3) |
-| SDK | [`@tencentdb-agent-memory/memory-sdk-ts-v2@1.0.0-beta.2`](https://www.npmjs.com/package/@tencentdb-agent-memory/memory-sdk-ts-v2/v/1.0.0-beta.2) (npm; root = v3) |
+| Plugin ID | `agent-memory-client` (same historical ID; implementation is v3) |
+| SDK | [`@agent-memory/memory-sdk@1.0.0-beta.2`](https://www.npmjs.com/package/@agent-memory/memory-sdk/v/1.0.0-beta.2) (npm; root = v3) |
 | Data plane | `MemoryClient` → `/v3/*` + isolation (`teamId` / `agentId` / `userId`) |
 | COS read | Tool `tdai_read_cos` via `createMemoryFileReader` (`POST /v2/cos/secret` + STS) |
 | Not included | Offload / Context Engine |
@@ -20,7 +20,7 @@ More design detail: `../docs/design/2026-07-20-v3-plugin-install-dual-mode-desig
 
 ```text
 OpenClaw runtime
-  └─ memory-tencentdb-client plugin
+  └─ agent-memory-client plugin
        ├─ hooks/capture.ts             agent_end → addConversation (L0, /v3)
        ├─ hooks/recall.ts              before_prompt_build → search + prompt injection
        ├─ tools/memory-search.ts       tdai_memory_search → searchAtomic (L1)
@@ -28,11 +28,11 @@ OpenClaw runtime
        └─ tools/read-cos.ts            tdai_read_cos → MemoryFileReader (COS STS)
             │
             ▼
-       @tencentdb-agent-memory/memory-sdk-ts-v2
+       @agent-memory/memory-sdk
             │  MemoryClient            →  HTTP /v3/*
             │  createMemoryFileReader  →  /v2/cos/secret + STS GET
             ▼
-       TencentDB Agent Memory Gateway (:8420 standalone, or remote service)
+       Agent Memory Gateway (:8420 standalone, or remote service)
 ```
 
 ## Tools
@@ -71,7 +71,7 @@ MEMORY_INSTALL_MODE=server \
   bash scripts/install-openclaw-plugin.sh
 ```
 
-The script installs/builds this plugin (`npm install` pulls the SDK from the registry), runs `openclaw plugins install -l`, and updates `~/.openclaw/openclaw.json`: `plugins.slots.memory = "memory-tencentdb-client"`, enables the entry, and writes `server` (including isolation), `recall`, and `capture`. On **OpenClaw >= 2026.4.24** it also writes `hooks.allowPromptInjection` / `hooks.allowConversationAccess`; on older versions those fields are **omitted**.
+The script installs/builds this plugin (`npm install` pulls the SDK from the registry), runs `openclaw plugins install -l`, and updates `~/.openclaw/openclaw.json`: `plugins.slots.memory = "agent-memory-client"`, enables the entry, and writes `server` (including isolation), `recall`, and `capture`. On **OpenClaw >= 2026.4.24** it also writes `hooks.allowPromptInjection` / `hooks.allowConversationAccess`; on older versions those fields are **omitted**.
 
 Useful env overrides: `OPENCLAW_CONFIG_FILE`, `TDAI_MEMORY_ENDPOINT`, `TDAI_MEMORY_API_KEY`, `TDAI_MEMORY_INSTANCE_ID`, `TDAI_MEMORY_TEAM_ID`, `TDAI_MEMORY_AGENT_ID`, `TDAI_MEMORY_USER_ID`, `WRITE_OPENCLAW_CONFIG=0`.
 
@@ -92,7 +92,7 @@ npm install
 npm run build
 ```
 
-`package.json` depends on npm package [`@tencentdb-agent-memory/memory-sdk-ts-v2@1.0.0-beta.2`](https://www.npmjs.com/package/@tencentdb-agent-memory/memory-sdk-ts-v2/v/1.0.0-beta.2) (root entry = v3).
+`package.json` depends on npm package [`@agent-memory/memory-sdk@1.0.0-beta.2`](https://www.npmjs.com/package/@agent-memory/memory-sdk/v/1.0.0-beta.2) (root entry = v3).
 
 ### 3. Link into OpenClaw
 
@@ -113,10 +113,10 @@ The installer writes config by default. Edit manually only when using `WRITE_OPE
 {
   "plugins": {
     "slots": {
-      "memory": "memory-tencentdb-client"
+      "memory": "agent-memory-client"
     },
     "entries": {
-      "memory-tencentdb-client": {
+      "agent-memory-client": {
         "enabled": true,
         "hooks": {
           "allowPromptInjection": true,
@@ -191,8 +191,8 @@ openclaw gateway restart
 
 ```text
 openclaw-plugin/
-├── openclaw.plugin.json       # plugin manifest (id = memory-tencentdb-client)
-├── package.json               # npm: @tencentdb-agent-memory/memory-sdk-ts-v2
+├── openclaw.plugin.json       # plugin manifest (id = agent-memory-client)
+├── package.json               # npm: @agent-memory/memory-sdk
 ├── index.ts                   # OpenClaw entrypoint (v3 client + COS reader)
 ├── src/hooks/capture.ts       # L0 capture
 ├── src/hooks/recall.ts        # recall + prompt injection

@@ -122,22 +122,6 @@ openclaw memory-tdai seed --input data.json --config seed-config.json --strict-r
 }
 ```
 
-如果需要 seed 到独立的 TCVDB 数据库：
-
-```json
-{
-  "storeBackend": "tcvdb",
-  "tcvdb": {
-    "database": "my_seed_test_db"
-  },
-  "pipeline": {
-    "everyNConversations": 3,
-    "enableWarmup": false,
-    "l1IdleTimeoutSeconds": 2
-  }
-}
-```
-
 ### 输出目录结构
 
 ```

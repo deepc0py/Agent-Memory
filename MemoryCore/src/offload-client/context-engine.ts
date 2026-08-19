@@ -136,7 +136,7 @@ export class OffloadContextEngine {
 
   get info() {
     return {
-      id: "memory-tencentdb",
+      id: "agent-memory",
       name: "Offload Client Context Engine",
       version: "2.0.0",
       ownsCompaction: true,

@@ -16,11 +16,11 @@
 export interface SkillConfigInput {
   enabled?: boolean;
 
-  /** Override for skill metadata + vector store backend. Falls back to outer storeBackend, then 'sqlite'. */
-  storeBackend?: "sqlite" | "tcvdb";
+  /** Skill metadata + vector store backend. Only "sqlite" is supported. */
+  storeBackend?: "sqlite";
 
   /** Override for skill content (SKILL.md + resources) backend. Falls back to env probe → 'local'. */
-  contentBackend?: "local" | "cos";
+  contentBackend?: "local";
 
   routing?: {
     mode?: "bm25" | "embedding" | "hybrid";
@@ -100,8 +100,8 @@ export interface SkillConfigInput {
 
 export interface ResolvedSkillConfig {
   enabled: true; // when this object exists, skill is enabled
-  storeBackend: "sqlite" | "tcvdb";
-  contentBackend: "local" | "cos";
+  storeBackend: "sqlite";
+  contentBackend: "local";
 
   routing: {
     mode: "bm25" | "embedding" | "hybrid";
@@ -188,15 +188,6 @@ export interface SkillDegradation {
  * implicit env/process reads inside resolveSkillConfig itself.
  */
 export interface SkillEnvProbe {
-  /** Outer storeBackend from MemoryTdaiConfig. */
-  outerStoreBackend?: "sqlite" | "tcvdb";
-
-  /** TCVDB credentials present (url + apiKey + database all set). */
-  hasTcvdbCredentials: boolean;
-
-  /** COS credentials present (secretId + secretKey + bucket all set). */
-  hasCosCredentials: boolean;
-
   /** Embedding subsystem usable (enabled + provider valid + dimensions > 0). */
   embeddingAvailable: boolean;
 

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ──────────────────────────────────────────────────────────────────────
-# TencentDB-Agent-Memory — Production Image
+# Agent-Memory — Production Image
 # ──────────────────────────────────────────────────────────────────────
 # Multi-stage build (requires DOCKER_BUILDKIT=1):
 #   1. deps-builder: install all deps (incl. native compile toolchain)
@@ -10,7 +10,7 @@
 #   docker run -v ./config.yaml:/data/config/tdai-gateway.yaml ...
 #
 # Build:
-#   docker build -t tencentdb-agent-memory:latest .
+#   docker build -t agent-memory:latest .
 #
 # Package manager: npm (Node.js bundled). The repo ships pnpm-lock.yaml for
 # local development, but inside the image we generate an npm lockfile on the
@@ -27,7 +27,7 @@
 FROM node:22-slim AS deps-builder
 
 # apt 源默认走 Debian 官方，公网可直接构建。内网构建加速：
-#   docker build --build-arg APT_MIRROR=mirrors.tencent.com .
+#   docker build --build-arg APT_MIRROR=<host> .
 ARG APT_MIRROR=deb.debian.org
 RUN if [ "$APT_MIRROR" != "deb.debian.org" ]; then \
       sed -i "s|deb.debian.org|${APT_MIRROR}|g" /etc/apt/sources.list.d/debian.sources 2>/dev/null || \

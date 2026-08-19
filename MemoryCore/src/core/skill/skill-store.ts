@@ -425,7 +425,7 @@ export class SqliteSkillStore implements ISkillStore {
   /**
    * 获取当前 head，且强制 `status='active'`。archived skill 视同不存在。
    *
-   * 与 TCVDB 侧 `_getHeadAsync` 语义对齐（那边 filter 一直带 `status="active"`）。
+   * filter 一直带 `status="active"`。
    * 想拿到 archived 行请用 {@link getHeadIncludingArchived}。
    */
   async getHead(skillId: string, teamId?: string): Promise<Skill | null> {

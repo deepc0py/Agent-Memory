@@ -252,7 +252,7 @@ const _storeInitCache = new Map<string, Promise<StoreInitResult>>();
  * calls with the same dir return the cached Promise immediately.
  * Call `resetStores()` during shutdown to clear the cache.
  *
- * Supports both SQLite (sync init) and TCVDB (async init) backends.
+ * Initialises the SQLite store.
  */
 export function initStores(
   cfg: MemoryTdaiConfig,
@@ -312,7 +312,7 @@ async function _doInitStores(
       throw new Error(`${TAG} VectorStore is in degraded mode — refusing to proceed without functional store`);
     } else {
       logger.debug?.(
-        `${TAG} Store initialized: backend=${cfg.storeBackend}, provider=${cfg.embedding.provider}`,
+        `${TAG} Store initialized: backend=sqlite, provider=${cfg.embedding.provider}`,
       );
       needsReindex = initResult.needsReindex;
       reindexReason = initResult.reason;
@@ -643,7 +643,7 @@ export function createL1Runner(opts: {
       }
 
       // Use maxRecordedAtMs (write time) of the **processed** slice as cursor —
-      // always positive, TCVDB-safe. Boundary alignment guarantees we will not
+      // always positive. Boundary alignment guarantees we will not
       // skip same-ms siblings on the next round.
       await checkpoint.markL1ExtractionComplete(sessionKey, totalStored, maxRecordedAtMs || undefined, lastSceneName);
       logger.info(

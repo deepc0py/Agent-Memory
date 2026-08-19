@@ -1,4 +1,4 @@
-"""TencentDB Agent Memory v2 Python SDK — synchronous + asynchronous clients.
+"""Agent Memory v2 Python SDK — synchronous + asynchronous clients.
 
 Exposes the v2 data-plane API (14 routes) over a Bearer-token authenticated
 HTTP transport.
@@ -10,7 +10,6 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from .._http import AsyncHttpStub, HttpStub, Stub
-from ..cos import AsyncMemoryFileReader, AsyncStsCredentialManager, MemoryFileReader, StsCredentialManager
 
 logger = logging.getLogger(__name__)
 
@@ -50,14 +49,14 @@ def _id_fields(
 # ---------------------------------------------------------------------------
 
 class MemoryClient:
-    """Synchronous client for the TencentDB Agent Memory v2 data-plane API.
+    """Synchronous client for the Agent Memory v2 data-plane API.
 
     Example::
 
-        from tencentdb_agent_memory import MemoryClient
+        from agent_memory import MemoryClient
 
         client = MemoryClient(
-            endpoint="https://memory.tencentyun.com",
+            endpoint="https://memory.example.com",
             api_key="sk-xxxxxxxx",
             service_id="mem-xxxxxxxx",
         )
@@ -87,7 +86,7 @@ class MemoryClient:
         service_id: Optional[str] = None,
         *,
         timeout: float = 30,
-        verify: bool = False,
+        verify: bool = True,
         stub: Optional[Stub] = None,
     ) -> None:
         if stub is not None:
@@ -97,9 +96,6 @@ class MemoryClient:
                 raise ValueError("service_id must be provided")
             self._stub = HttpStub(endpoint, api_key, service_id, timeout=timeout, verify=verify)
 
-        # Memory file reader (lazy init on first read_file call)
-        self._cos_reader: Optional[MemoryFileReader] = None
-        self._sts_manager: Optional[StsCredentialManager] = None
 
     # -- L0 Conversation ---------------------------------------------------
 
@@ -519,42 +515,9 @@ class MemoryClient:
             }),
         )
 
-    # -- File read (memory pipeline artifacts) -----------------------------
-
-    def read_file(self, path: str) -> str:
-        """Read a memory pipeline artifact (e.g. ``persona.md``,
-        ``scene_blocks/*.md``) by relative path.
-
-        Parameters
-        ----------
-        path : str
-            Relative path within the memory space, e.g.
-            ``"scene_blocks/cooking-recipes.md"`` or ``"persona.md"``.
-
-        Returns
-        -------
-        str
-            File content.
-
-        Raises
-        ------
-        TDAMError
-            On 404 (not found), 403 (auth failure after retry), or other errors.
-        """
-        if self._cos_reader is None:
-            self._sts_manager = StsCredentialManager(
-                endpoint=self._stub.endpoint,
-                api_key=self._stub.headers["Authorization"].removeprefix("Bearer "),
-                service_id=self._stub.headers["x-tdai-service-id"],
-            )
-            self._cos_reader = MemoryFileReader(self._sts_manager)
-        return self._cos_reader.read(path)
-
     # -- lifecycle ---------------------------------------------------------
 
     def close(self) -> None:
-        if self._cos_reader is not None:
-            self._cos_reader.close()
         self._stub.close()
 
     def __enter__(self) -> "MemoryClient":
@@ -569,7 +532,7 @@ class MemoryClient:
 # ---------------------------------------------------------------------------
 
 class AsyncMemoryClient:
-    """Asynchronous client for the TencentDB Agent Memory v2 data-plane API.
+    """Asynchronous client for the Agent Memory v2 data-plane API.
 
     Same API surface as :class:`MemoryClient` but all methods are coroutines.
     """
@@ -581,15 +544,13 @@ class AsyncMemoryClient:
         service_id: Optional[str] = None,
         *,
         timeout: float = 30,
-        verify: bool = False,
+        verify: bool = True,
     ) -> None:
         if not service_id:
             raise ValueError("service_id must be provided")
         self._stub = AsyncHttpStub(endpoint, api_key, service_id, timeout=timeout, verify=verify)
 
         # Memory file reader (lazy init)
-        self._cos_reader: Optional[AsyncMemoryFileReader] = None
-        self._sts_manager: Optional[AsyncStsCredentialManager] = None
 
     # -- L0 Conversation ---------------------------------------------------
 
@@ -825,24 +786,9 @@ class AsyncMemoryClient:
 
     # -- lifecycle ---------------------------------------------------------
 
-    # -- File read (memory pipeline artifacts) -----------------------------
-
-    async def read_file(self, path: str) -> str:
-        """Read a memory pipeline artifact (async)."""
-        if self._cos_reader is None:
-            self._sts_manager = AsyncStsCredentialManager(
-                endpoint=self._stub.endpoint,
-                api_key=self._stub.headers["Authorization"].removeprefix("Bearer "),
-                service_id=self._stub.headers["x-tdai-service-id"],
-            )
-            self._cos_reader = AsyncMemoryFileReader(self._sts_manager)
-        return await self._cos_reader.read(path)
-
     # -- lifecycle ---------------------------------------------------------
 
     async def close(self) -> None:
-        if self._cos_reader is not None:
-            await self._cos_reader.close()
         await self._stub.close()
 
     async def __aenter__(self) -> "AsyncMemoryClient":

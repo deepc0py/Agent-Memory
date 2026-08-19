@@ -309,7 +309,11 @@ export class BackendClient {
           path: parsed.pathname + parsed.search,
           method: "POST",
           headers: reqHeaders,
-          ...(isHttps ? { rejectUnauthorized: false } : {}),
+          // TLS certificates are verified. Set OFFLOAD_BACKEND_INSECURE_TLS=1
+          // only for a trusted self-signed backend.
+          ...(isHttps && process.env.OFFLOAD_BACKEND_INSECURE_TLS === "1"
+            ? { rejectUnauthorized: false }
+            : {}),
         },
         (res) => {
           let data = "";

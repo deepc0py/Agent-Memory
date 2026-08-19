@@ -1,4 +1,4 @@
-"""TencentDB Agent Memory v3 Python SDK — 严格 isolation 数据面客户端。
+"""Agent Memory v3 Python SDK — 严格 isolation 数据面客户端。
 
 构造时必须提供 team_id / agent_id / user_id / session_id 四元组；
 路径走 ``/v3/...``。详见 ``v3.client.MemoryClient`` docstring。

@@ -3,7 +3,7 @@
  *
  * 在召回完成后非侵入式上报以下指标到 Kafka：
  *   - recall_hit_count   : 本次召回命中的 L1 记忆条数
- *   - recall_top_score   : 召回结果中最高相似度分数（TCVDB RRF score）
+ *   - recall_top_score   : 召回结果中最高相似度分数（RRF score）
  *   - recall_latency_ms  : 召回总耗时（毫秒，整数）
  *
  * 设计原则（与 MetricTrackingRunner 完全同构）：

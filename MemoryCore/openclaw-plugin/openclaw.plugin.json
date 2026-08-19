@@ -1,6 +1,6 @@
 {
-  "id": "memory-tencentdb-client",
-  "name": "Memory TencentDB (Client)",
+  "id": "agent-memory-client",
+  "name": "Agent Memory (Client)",
   "version": "1.0.0-beta.1",
   "description": "长期记忆插件（客户端接入版 /v3）— 通过远端 Memory Gateway 提供四层记忆能力",
   "author": "TDAI Team",
@@ -10,8 +10,7 @@
   "contracts": {
     "tools": [
       "tdai_memory_search",
-      "tdai_conversation_search",
-      "tdai_read_cos"
+      "tdai_conversation_search"
     ]
   },
   "configSchema": {

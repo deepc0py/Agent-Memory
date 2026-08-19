@@ -1,22 +1,25 @@
 
 <div align="center">
 
-<img src="./assets/images/logo.png" alt="TencentDB Agent Memory" width="880" />
+<img src="./assets/images/logo.png" alt="Agent Memory" width="880" />
 
 ### Agents remember. Humans innovate.
 
 <a href="https://trendshift.io/repositories/29310?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-29310" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/29310" alt="TencentCloud%2FTencentDB-Agent-Memory | Trendshift" width="250" height="55"/></a>
 
-[![npm](https://img.shields.io/npm/v/@tencentdb-agent-memory/memory-tencentdb?color=blue)](https://www.npmjs.com/package/@tencentdb-agent-memory/memory-tencentdb)
+[![npm](https://img.shields.io/npm/v/@agent-memory/memory-core?color=blue)](https://www.npmjs.com/package/@agent-memory/memory-core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E=22.16-brightgreen)](https://nodejs.org/)
 [![OpenClaw](https://img.shields.io/badge/OpenClaw-%3E=2026.3.13-orange)](https://github.com/openclaw/openclaw)
 [![Hermes](https://img.shields.io/badge/Hermes-Gateway-7B61FF)](https://hermes-agent.nousresearch.com/docs/)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/dJQM6mKMF)
 
-[Installation](#installation) · [Supported Agents](#all-agents-share-the-same-memory-server) · [What is it?](#what-is-tencentdb-agent-memory) · [Team Play](#one-play-style-build-a-growing-agent-team-for-a-one-person-company) · [Technical Implementation](#technical-implementation) · [Benchmark](#benchmark) · [Roadmap](#roadmap)
+[Installation](#installation) · [Supported Agents](#all-agents-share-the-same-memory-server) · [What is it?](#what-is-agent-memory) · [Team Play](#one-play-style-build-a-growing-agent-team-for-a-one-person-company) · [Technical Implementation](#technical-implementation) · [Benchmark](#benchmark) · [Roadmap](#roadmap)
 
 [**English**](./README.md) · [简体中文](./README_CN.md)
+
+> **This is a fork.** Upstream is [Tencent/TencentDB-Agent-Memory](https://github.com/Tencent/TencentDB-Agent-Memory) (MIT, Copyright © 2026 Tencent). This fork runs entirely locally: the Tencent Cloud VectorDB and COS object-storage integrations have been removed, leaving the SQLite + local-filesystem path that was already the default. See [FORK-NOTES.md](./FORK-NOTES.md) for what changed and why.
+
 
 </div>
 
@@ -33,8 +36,8 @@
 Start all three services in one go (`memory-core` + `memory-hub` + `proxy`):
 
 ```bash
-git clone https://github.com/Tencent/TencentDB-Agent-Memory.git
-cd TencentDB-Agent-Memory/deploy/global-images
+git clone https://github.com/deepc0py/Agent-Memory.git
+cd Agent-Memory/deploy/global-images
 cp .env.example .env
 $EDITOR .env       # Fill in two sets of LLM parameters (memory group + proxy group)
 ./start-all.sh     # Launch everything with one command; when finished, it prints a one-liner you can paste directly into Claude
@@ -73,7 +76,7 @@ See [**INSTALL.md**](./INSTALL.md) for the exact configuration steps of each cli
 
 Don't see your favorite Agent? You can try adapting it yourself with the [Generic integration guide](./INSTALL.md#using-proxy-with-other-platforms-generic) — and we'd love a PR adding native support for it. See [**CONTRIBUTING.md**](./CONTRIBUTING.md) to get started.
 
-# What is TencentDB Agent Memory?
+# What is Agent Memory?
 
 We started from a practical question: **How do you reduce repetitive work when using Agents?**
 
@@ -138,7 +141,7 @@ Existing information → Reusable memory assets → Fewer turns → Less rework 
 
 ## Cold Start: Load the Save File, Then Get to Work
 
-Most Agents' first task is re-learning your project. TencentDB Agent Memory turns the learning cost you've already paid into a save file:
+Most Agents' first task is re-learning your project. Agent Memory turns the learning cost you've already paid into a save file:
 
 <img alt="Cold Start: import codebase, docs, and history into Memory Hub" src="assets/images/flowchart3.png" />
 
@@ -192,7 +195,7 @@ Different roles, different loadouts. Less noise — give each Agent the memory a
 
 RAG answers "what can be found?" Team Memory also answers "who can use it, which version is valid, and which Agent should receive it."
 
-| | Chat History | Standard RAG | TencentDB Agent Memory |
+| | Chat History | Standard RAG | Agent Memory |
 | :--- | :---: | :---: | :---: |
 | Cross-session user understanding | △ | △ | ✅ Chat Memory |
 | Distilled executable experience | — | — | ✅ Skill |
@@ -237,7 +240,7 @@ You can assign the "Release Skill" to the Release Agent, the "Architecture Wiki"
 
 ## Technical Implementation
 
-TencentDB Agent Memory doesn't aim to "store everything." It solves three problems: **what's worth keeping, who can use it, and how to retrieve less while retrieving the right things next time.**
+Agent Memory doesn't aim to "store everything." It solves three problems: **what's worth keeping, who can use it, and how to retrieve less while retrieving the right things next time.**
 
 <img alt="Technical overview: layering (L0–L3), Memory Assets, Memory Hub, identity-based assembly for Agents" src="assets/images/flowchart5.png" />
 
@@ -268,7 +271,7 @@ This makes documents and code part of memory as well — but they remain availab
 
 ## Benchmark
 
-| Benchmark | Without TencentDB Agent Memory | With it enabled | Relative improvement |
+| Benchmark | Without Agent Memory | With it enabled | Relative improvement |
 | :--- | :---: | :---: | :---: |
 | **PersonaMem** | 48% | **76%** | **+59%** |
 
@@ -301,7 +304,7 @@ Current release is **v2.0.0**. Next up (**v2.0.1**): zero-config cold start, fas
 ---
 ## Acknowledgements
 
-TencentDB Agent Memory stands on the shoulders of the open-source community:
+Agent Memory stands on the shoulders of the open-source community:
 
 - [**CodeGraph**](https://github.com/colbymchenry/codegraph) — our CodeGraph asset module **uses code from this project**. Its design of a pre-indexed code graph is the foundation of our implementation.
 - [**Hermes Agent**](https://github.com/nousresearch/hermes-agent) (Nous Research) — our Skill asset management **uses part of the Skill-related code from Hermes Agent and builds further optimizations base on it**.
@@ -314,8 +317,8 @@ We are grateful to the authors and contributors of these projects.
 
 We welcome contributions of all kinds — bug reports, feature suggestions, documentation fixes, benchmark reproductions, ecosystem integrations, or pull requests. Agent memory is far from settled, and we hope to build it together with the community.
 
-- 🐞 **Found a bug or have a question?** Open an issue in [GitHub Issues](https://github.com/Tencent/TencentDB-Agent-Memory/issues) — we respond within 24 hours.
-- 💡 **Have an idea to share?** Start a thread in [GitHub Discussions](https://github.com/Tencent/TencentDB-Agent-Memory/discussions).
+- 🐞 **Found a bug or have a question?** Open an issue in [GitHub Issues](https://github.com/deepc0py/Agent-Memory/issues) — we respond within 24 hours.
+- 💡 **Have an idea to share?** Start a thread in [GitHub Discussions](https://github.com/deepc0py/Agent-Memory/discussions).
 - 🛠️ **Want to contribute code?** Please read [CONTRIBUTING.md](./CONTRIBUTING.md) first.
 - 💬 **Want to chat with us?** Join our [Discord community](https://discord.gg/dJQM6mKMF) and talk to the core developers directly.
 
@@ -329,7 +332,7 @@ We welcome contributions of all kinds — bug reports, feature suggestions, docu
 
 ## ✨ Contributors
 
-> 💡 Thanks to the following contributors building with us — you make TencentDB Agent Memory better.
+> 💡 Thanks to the following contributors building with us — you make Agent Memory better.
 
 <div align="center">
   <a href="https://github.com/TencentCloud/TencentDB-Agent-Memory/graphs/contributors">
@@ -347,11 +350,11 @@ We welcome contributions of all kinds — bug reports, feature suggestions, docu
 <table width="100%">
   <tr>
     <td width="68%">
-      <b>If TencentDB Agent Memory has been helpful to you, please consider starring the project.</b><br />
+      <b>If Agent Memory has been helpful to you, please consider starring the project.</b><br />
       If you have any suggestions, feel free to open an issue for discussion.
     </td>
     <td width="32%" align="right">
-      <img src="./assets/images/star-helper.png" alt="Star TencentDB Agent Memory" width="260" />
+      <img src="./assets/images/star-helper.png" alt="Star Agent Memory" width="260" />
     </td>
   </tr>
 </table>
@@ -368,4 +371,4 @@ We welcome contributions of all kinds — bug reports, feature suggestions, docu
 
 ---
 
-[MIT](./LICENSE) © TencentDB Agent Memory Team
+[MIT](./LICENSE) © 2026 Tencent. See [LICENSE](./LICENSE).

@@ -1,4 +1,4 @@
-"""Low-level HTTP transport for the TencentDB Agent Memory v2 API.
+"""Low-level HTTP transport for the Agent Memory v2 API.
 
 Provides Bearer-token authentication, response-envelope unwrapping
 (``code == 0`` → ``data``; otherwise raise ``TDAMError``), and trace-id
@@ -41,7 +41,7 @@ class HttpStub(Stub):
     ----------
     endpoint : str
         Base URL of the memory service, e.g.
-        ``https://memory.tencentyun.com``.
+        ``https://memory.example.com``.
     api_key : str
         Bearer token sent via ``Authorization`` header.
     service_id : str
@@ -51,6 +51,9 @@ class HttpStub(Stub):
     user_key : str | None
         Optional user API key sent via ``x-tdai-user-key`` header
         (system_admin endpoints such as user/create need it).
+    verify : bool
+        Whether to verify the server's TLS certificate. Defaults to ``True``;
+        set it to ``False`` only for trusted self-signed environments.
     """
 
     def __init__(
@@ -59,7 +62,7 @@ class HttpStub(Stub):
         api_key: str,
         service_id: str,
         timeout: float = 30,
-        verify: bool = False,
+        verify: bool = True,
         user_key: Optional[str] = None,
         client: Optional[httpx.Client] = None,
     ) -> None:
@@ -86,7 +89,7 @@ class HttpStub(Stub):
         resp.raise_for_status()
         data = resp.json()
         if data.get("code") != 0:
-            req_id = resp.headers.get("x-qcloud-transaction-id", data.get("request_id", ""))
+            req_id = data.get("request_id", "")
             payload = data.get("data")
             details = payload if isinstance(payload, dict) else None
             raise TDAMError(
@@ -119,7 +122,7 @@ class AsyncHttpStub:
         api_key: str,
         service_id: str,
         timeout: float = 30,
-        verify: bool = False,
+        verify: bool = True,
         user_key: Optional[str] = None,
         client: Optional[httpx.AsyncClient] = None,
     ) -> None:
@@ -146,7 +149,7 @@ class AsyncHttpStub:
         resp.raise_for_status()
         data = resp.json()
         if data.get("code") != 0:
-            req_id = resp.headers.get("x-qcloud-transaction-id", data.get("request_id", ""))
+            req_id = data.get("request_id", "")
             payload = data.get("data")
             details = payload if isinstance(payload, dict) else None
             raise TDAMError(

@@ -1,19 +1,19 @@
-# @tencentdb-agent-memory/memory-sdk-ts
+# @agent-memory/memory-sdk
 
-**TencentDB Agent Memory** 的 TypeScript SDK，同时支持 v2 兼容 API 和 v3 严格 isolation API。
+**Agent Memory** 的 TypeScript SDK，同时支持 v2 兼容 API 和 v3 严格 isolation API。
 
 - 默认导出 `MemoryClient` 保持 v2 兼容，老代码无需修改。
-- 新增 `@tencentdb-agent-memory/memory-sdk-ts/v3` 子路径，推荐新接入使用 v3。
+- 新增 `@agent-memory/memory-sdk/v3` 子路径，推荐新接入使用 v3。
 - 根入口也导出 `V3MemoryClient`，方便在不使用子路径的场景下接入。
 
 ## 安装
 
 ```bash
 # 从 npm 安装（发布后）
-npm install @tencentdb-agent-memory/memory-sdk-ts
+npm install @agent-memory/memory-sdk
 
 # 从本地 .tgz 安装
-npm install ./tencentdb-agent-memory-memory-sdk-1.0.0.tgz
+npm install ./agent-memory-memory-sdk-1.0.0.tgz
 ```
 
 ## 快速开始
@@ -31,7 +31,7 @@ v3 与 v2 的主要差异：
 - Offload / COS 文件读取等非 L0-L3 能力仍使用 v2 客户端。
 
 ```typescript
-import { MemoryClient } from "@tencentdb-agent-memory/memory-sdk-ts/v3";
+import { MemoryClient } from "@agent-memory/memory-sdk/v3";
 
 const client = new MemoryClient({
   endpoint: "http://127.0.0.1:8420",
@@ -76,13 +76,13 @@ console.log(core.content);
 如果不能使用子路径，也可以从根入口导入：
 
 ```typescript
-import { V3MemoryClient } from "@tencentdb-agent-memory/memory-sdk-ts";
+import { V3MemoryClient } from "@agent-memory/memory-sdk";
 ```
 
 ### v2（兼容）
 
 ```typescript
-import { MemoryClient } from "@tencentdb-agent-memory/memory-sdk-ts";
+import { MemoryClient } from "@agent-memory/memory-sdk";
 
 const client = new MemoryClient({
   endpoint: "http://127.0.0.1:8420",
@@ -188,7 +188,7 @@ if (!res.all_cleared) {
 ## 自定义 Prompt 与生成溯源
 
 ```typescript
-import { MemoryGenerationLogClient, MemoryPromptClient } from "@tencentdb-agent-memory/memory-sdk-ts";
+import { MemoryGenerationLogClient, MemoryPromptClient } from "@agent-memory/memory-sdk";
 
 const config = { endpoint: "https://memory.example.com", apiKey: "<token>", serviceId: "instance-1" };
 const prompts = new MemoryPromptClient({ ...config, teamId: "team-1", agentId: "agent-1" });
@@ -220,7 +220,7 @@ const provenance = await logs.getByMemoryId("memory-id", "l1");
 `MetadataClient` 封装内核网关的 v3 元数据管理面接口（`/v3/meta/*` 54 条，与 Panel `META_ACTIONS` 对齐，含 `user-key/*`），以及 `/v3/knowledge/*` Knowledge CRUD（5 条）。鉴权用 Bearer + `x-tdai-service-id`，可选 `x-tdai-user-key`。
 
 ```typescript
-import { MetadataClient } from "@tencentdb-agent-memory/memory-sdk-ts";
+import { MetadataClient } from "@agent-memory/memory-sdk";
 
 const meta = new MetadataClient({
   endpoint: "http://127.0.0.1:8420",
@@ -273,7 +273,7 @@ await meta.deleteKnowledge(["wiki-docs", "cg-repo-1"], "team-1");
 所有非零 `code` 的响应会抛出 `TDAMError`：
 
 ```typescript
-import { TDAMError } from "@tencentdb-agent-memory/memory-sdk-ts";
+import { TDAMError } from "@agent-memory/memory-sdk";
 
 try {
   await client.readCore();

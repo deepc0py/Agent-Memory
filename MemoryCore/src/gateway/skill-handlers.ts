@@ -77,7 +77,7 @@ export interface SkillRouterDeps {
   getResolvedSkillConfig?: () => ResolvedSkillConfig | undefined;
   logger: Logger;
   /**
-   * Service mode: resolve per-instance SkillCore (TcvdbSkillStore + COS).
+   * Resolve per-instance SkillCore.
    * When provided, takes precedence over getSkillCore() for /v3/skill/* requests
    * that carry x-tdai-service-id.
    */
@@ -86,7 +86,7 @@ export interface SkillRouterDeps {
   quotaManager?: import("../core/quota/quota-manager.js").QuotaManager;
   /**
    * Service mode: build a SkillExtractor for a given SkillCore.
-   * 传入 per-instance SkillCore（TCVDB + COS）+ 当次请求的 instanceId，返回 extractor。
+   * 传入 per-instance SkillCore + 当次请求的 instanceId，返回 extractor。
    * 用于 service 模式下 /v3/skill/extract 的同步抽取，替代 standalone 的队列异步模式。
    *
    * `instanceId` 会传给 `resolveStandaloneLlmForRuntime` 以拼出
@@ -187,10 +187,10 @@ function formatZodErr(err: ZodError): string {
 
 /**
  * 统一前置校验：优先通过 resolveSkillCore(auth.serviceId) 获取
- * per-instance SkillCore（TCVDB + COS），fallback 到 getSkillCore()（standalone）。
+ * per-instance SkillCore，fallback 到 getSkillCore()。
  *
  * 修复 (2026-07-04)：service 模式下 read handlers 之前只用 getSkillCore()（standalone
- * SQLite），导致写入 per-instance TCVDB 后读却查空 SQLite。现在读/写路径对齐同一套
+ * SQLite），导致读/写路径不一致。现在读/写路径对齐同一套
  * store 解析逻辑。
  */
 async function precheck<T>(
@@ -533,7 +533,7 @@ export async function handleList(body: unknown, _auth: V2AuthContext, requestId:
   try {
     // 归档语义说明：`filters.status` 允许显式传 `['archived']` / `['active','archived']`，
     // 仅供管控台"回收站"视图使用。不传 status 时默认只返回 active（见
-    // SqliteSkillStore.listSkills / TcvdbSkillStore.listSkills 中的默认值）。
+    // SqliteSkillStore.listSkills 中的默认值）。
     // 普通业务调用方 **不应** 显式请求 archived——它对读/写 API 已经不可见。
     const r = await pre.core.list(pre.data);
     obsLogger.info("skill.handleList.done", { req_id: requestId, code: 0, dur_ms: Date.now() - t0, items: r.items.length, total: r.total });

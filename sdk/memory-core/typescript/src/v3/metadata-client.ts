@@ -95,7 +95,7 @@ function requireAnyString(
 }
 
 export interface MetadataClientConfig {
-  /** Base URL, e.g. `https://memory.tencentyun.com` */
+  /** Base URL, e.g. `https://memory.example.com` */
   endpoint: string;
   /** 网关 Bearer 密钥（KERNEL_AUTH_TOKEN）。 */
   apiKey: string;

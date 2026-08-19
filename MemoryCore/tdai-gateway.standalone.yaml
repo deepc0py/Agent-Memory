@@ -2,7 +2,7 @@
 # TDAI Gateway — Standalone 单机版配置
 # ============================================================
 # 适用场景: 本地开发 / Hermes sidecar / 单 Agent 单机部署
-# 特点: 零外部依赖 (不需要 Redis/Shark), 进程内状态管理
+# 特点: 零外部依赖 (不需要 Redis), 进程内状态管理
 # ============================================================
 
 deployMode: standalone
@@ -13,7 +13,7 @@ server:
   host: "127.0.0.1"
 
 data:
-  baseDir: "~/.memory-tencentdb/memory-tdai"
+  baseDir: "~/.agent-memory/memory-tdai"
 
 # ── LLM (必填) ──
 llm:
@@ -54,19 +54,7 @@ memory:
     timeoutMs: 5000
 
   # ── 存储后端 ──
-  # sqlite: 本地 SQLite (默认, 零配置)
-  # tcvdb:  腾讯云向量数据库 (需填 tcvdb 配置)
-  storeBackend: "sqlite"
-
-  # 如需使用 TCVDB, 取消注释并填写:
-  # storeBackend: "tcvdb"
-  # tcvdb:
-  #   url: "http://10.0.1.1:80"
-  #   username: "root"
-  #   apiKey: ""
-  #   database: ""
-  #   embeddingModel: "bge-large-zh"
-  #   timeout: 10000
+  # 本地 SQLite (sqlite-vec 向量 + FTS5/BM25 关键词)。零配置。
 
   embedding:
     provider: "none"               # 默认关闭向量搜索, 仅用 BM25

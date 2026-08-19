@@ -1,6 +1,6 @@
 /**
  * Text sanitization for L0 capture (client-side).
- * Mirrors the cleaning logic in extensions/memory-tencentdb/src/utils/sanitize.ts
+ * Mirrors the cleaning logic in extensions/agent-memory/src/utils/sanitize.ts
  * — kept in sync to ensure the client and server filter the same noise.
  */
 

@@ -1,6 +1,6 @@
 # MemoryCore
 
-MemoryCore is the **memory and metadata core** of TencentDB Agent Memory. It provides unified storage and APIs for three types of data:
+MemoryCore is the **memory and metadata core** of Agent Memory. It provides unified storage and APIs for three types of data:
 
 - **Memory**: L0 conversations, L1 atomic memories, L2 scenarios, and L3 profiles.
 - **Knowledge metadata**: identifiers, types, status, associations, and service locations for Wiki, Code Graph, and other knowledge sources.
@@ -45,7 +45,7 @@ MemoryCore is distributed as a standalone runtime for local development, single-
 - Uses SQLite, local files, and in-process state.
 - Requires no external service other than an LLM API.
 - Disables remote embeddings by default and uses BM25 retrieval.
-- Stores data under `~/.memory-tencentdb/memory-tdai` by default.
+- Stores data under `~/.agent-memory/memory-tdai` by default.
 
 ## Requirements
 
@@ -102,10 +102,10 @@ If upgrading from v1.x or v0.x (data format v2) to v2.0.0+ (data format v3), run
 
 ```bash
 # Dry-run inspection
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai --dry-run
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai --dry-run
 
 # Run migration
-python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.memory-tencentdb/memory-tdai
+python scripts/migrate-v2-to-v3/v2-to-v3-migrate.py ~/.agent-memory/memory-tdai
 ```
 
 See [migration script documentation](scripts/migrate-v2-to-v3/README.md) for details.
@@ -203,7 +203,7 @@ Environment variables override file configuration. Common settings:
 | `TDAI_GATEWAY_PORT` | `8420` | Gateway port |
 | `TDAI_GATEWAY_API_KEY` | Unset | HTTP Bearer authentication; required for non-loopback binding |
 | `TDAI_CORS_ORIGINS` | Empty | Comma-separated allowed origins |
-| `TDAI_DATA_DIR` | `~/.memory-tencentdb/memory-tdai` | Local data directory |
+| `TDAI_DATA_DIR` | `~/.agent-memory/memory-tdai` | Local data directory |
 | `TDAI_LLM_API_KEY` | Empty | LLM API key |
 | `TDAI_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API URL |
 | `TDAI_LLM_MODEL` | `gpt-4o` | LLM model |

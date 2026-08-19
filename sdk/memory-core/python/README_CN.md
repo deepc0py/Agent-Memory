@@ -1,26 +1,26 @@
-# tencentdb-agent-memory-sdk-python
+# agent-memory-sdk
 
-**TencentDB Agent Memory** 的 Python SDK，同时支持 v2 和 v3 API。
+**Agent Memory** 的 Python SDK，同时支持 v2 和 v3 API。
 
 提供同步客户端（`MemoryClient`）和异步客户端（`AsyncMemoryClient`）。
 
-> **发布包名**：`tencentdb-agent-memory-sdk-python`（PyPI / `pip install`）
-> **导入路径**：`tencentdb_agent_memory`（Python 模块）
+> **发布包名**：`agent-memory-sdk`（PyPI / `pip install`）
+> **导入路径**：`agent_memory`（Python 模块）
 
 ## 安装
 
 ```bash
 # 从 PyPI 安装（发布后）
-pip install tencentdb-agent-memory-sdk-python
+pip install agent-memory-sdk
 
 # 从本地 .whl 安装
-pip install ./tencentdb_agent_memory_sdk_python-0.1.0-py3-none-any.whl
+pip install ./agent_memory_sdk_python-0.1.0-py3-none-any.whl
 ```
 
 ## 快速开始
 
 ```python
-from tencentdb_agent_memory import MemoryClient
+from agent_memory import MemoryClient
 
 client = MemoryClient(
     endpoint="http://127.0.0.1:8420",
@@ -88,7 +88,7 @@ raw = client.read_file("scene_blocks/工作.md")
 
 ```python
 import asyncio
-from tencentdb_agent_memory import AsyncMemoryClient
+from agent_memory import AsyncMemoryClient
 
 async def main():
     async with AsyncMemoryClient(
@@ -199,7 +199,7 @@ if not res["all_cleared"]:
 ### 自定义 Prompt 与生成溯源
 
 ```python
-from tencentdb_agent_memory.v3 import MemoryGenerationLogClient, MemoryPromptClient
+from agent_memory.v3 import MemoryGenerationLogClient, MemoryPromptClient
 
 prompts = MemoryPromptClient(endpoint, api_key, service_id, team_id="team-1", agent_id="agent-1")
 created = prompts.create(name="决策抽取", layer="l1", prompt="重点提取明确决策。")
@@ -234,7 +234,7 @@ provenance = logs.get_by_memory_id("memory-id", "l1")
 ```python
 import os
 
-from tencentdb_agent_memory.v3 import MetadataClient
+from agent_memory.v3 import MetadataClient
 
 meta = MetadataClient(
     endpoint="http://127.0.0.1:8420",
@@ -281,7 +281,7 @@ meta.delete_knowledge(["wiki-docs", "cg-repo-1"], team_id="team-1")
 所有非零 `code` 的响应会抛出 `TDAMError`：
 
 ```python
-from tencentdb_agent_memory import TDAMError
+from agent_memory import TDAMError
 
 try:
     client.read_core()
@@ -294,7 +294,7 @@ except TDAMError as e:
 ```bash
 # 构建 wheel
 python -m build
-# → dist/tencentdb_agent_memory_sdk_python-0.1.0-py3-none-any.whl
+# → dist/agent_memory_sdk_python-0.1.0-py3-none-any.whl
 
 # 或仅构建 wheel
 pip wheel . --no-deps -w dist/
